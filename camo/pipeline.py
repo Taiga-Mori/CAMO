@@ -9,6 +9,8 @@ import random
 import shutil
 import subprocess
 import tempfile
+import urllib.request
+import warnings
 from pathlib import Path
 from typing import Callable
 
@@ -17,10 +19,12 @@ import numpy as np
 from insightface.app import FaceAnalysis
 from insightface.model_zoo import get_model
 from insightface.utils.storage import download_onnx
+from insightface.utils.face_align import norm_crop2
 from ultralytics import YOLO
 
 
 ProgressCallback = Callable[[float, str], None] | None
+WarningCallback = Callable[[str], None] | None
 
 
 @dataclass
@@ -40,6 +44,7 @@ class TrackingSettings:
     new_track_thresh: float = 0.6
     track_buffer: int = 30
     match_thresh: float = 0.8
+    device: str = "cpu"
 
 
 DEFAULT_SWAP_MODEL_CANDIDATES = [
@@ -49,10 +54,44 @@ DEFAULT_SWAP_MODEL_CANDIDATES = [
     Path.home() / ".insightface/models/inswapper_128/inswapper_128.onnx",
 ]
 
+HYPERSWAP_MODELS = {
+    name: f"https://github.com/facefusion/facefusion-assets/releases/download/models-3.3.0/{name}.onnx"
+    for name in ("hyperswap_1a_256", "hyperswap_1b_256", "hyperswap_1c_256")
+}
+
 
 def progress(callback: ProgressCallback, value: float, message: str) -> None:
     if callback is not None:
         callback(value, message)
+
+
+def emit_warning(callback: WarningCallback, message: str) -> None:
+    if callback is not None:
+        callback(message)
+    else:
+        warnings.warn(message, RuntimeWarning, stacklevel=2)
+
+
+def resolve_yolo_device(device: str, warning_callback: WarningCallback = None) -> str:
+    if device == "cpu":
+        return device
+    try:
+        import torch
+
+        if device.isdigit():
+            index = int(device)
+            if torch.cuda.is_available() and index < torch.cuda.device_count():
+                return device
+        elif device == "mps" and torch.backends.mps.is_available():
+            return device
+    except Exception:
+        pass
+
+    emit_warning(
+        warning_callback,
+        f"YOLO fell back from {device} to CPU because the selected device was unavailable.",
+    )
+    return "cpu"
 
 
 def load_analysis(path: Path) -> dict:
@@ -142,6 +181,43 @@ def ensure_swap_model_available(
     return resolved.resolve()
 
 
+def ensure_face_swap_model_available(
+    model_name: str,
+    custom_path: str | Path | None = None,
+) -> Path:
+    if model_name == "inswapper_128":
+        return ensure_swap_model_available(custom_path, auto_download=custom_path is None)
+    if model_name not in HYPERSWAP_MODELS:
+        raise RuntimeError(f"Unsupported face swap model: {model_name}")
+    if custom_path:
+        path = Path(custom_path).expanduser()
+        if not path.exists():
+            raise RuntimeError(f"Face swap model was not found: {path}")
+        return path.resolve()
+
+    candidates = [
+        Path("models") / f"{model_name}.onnx",
+        Path(f"{model_name}.onnx"),
+        Path.home() / ".facefusion/assets/models" / f"{model_name}.onnx",
+    ]
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate.resolve()
+
+    target = candidates[0]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temp_target = target.with_suffix(".onnx.download")
+    try:
+        urllib.request.urlretrieve(HYPERSWAP_MODELS[model_name], temp_target)
+        temp_target.replace(target)
+    except Exception as exc:
+        temp_target.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"CAMO could not download {model_name} from the official FaceFusion assets release."
+        ) from exc
+    return target.resolve()
+
+
 def ensure_output_path(video_path: Path) -> Path:
     stem = video_path.stem
     suffix = video_path.suffix or ".mp4"
@@ -199,18 +275,76 @@ def _to_keypoints(result, detection_index: int) -> list[list[float]]:
     return [[float(x), float(y), float(conf)] for x, y, conf in raw]
 
 
+def _interpolate_values(start: list[float], end: list[float], ratio: float) -> list[float]:
+    return [float(a + (b - a) * ratio) for a, b in zip(start, end)]
+
+
+def interpolate_track_gaps(frames: list[dict]) -> int:
+    """Fill every gap bounded by observations of the same track ID."""
+    observations: dict[int, list[tuple[int, dict]]] = {}
+    for frame_index, frame_payload in enumerate(frames):
+        frame_payload.setdefault("raw_detection_count", len(frame_payload["detections"]))
+        for detection in frame_payload["detections"]:
+            observations.setdefault(int(detection["track_id"]), []).append(
+                (frame_index, detection)
+            )
+
+    filled = 0
+    for track_id, track_observations in observations.items():
+        for (start_index, start), (end_index, end) in zip(
+            track_observations, track_observations[1:]
+        ):
+            gap = end_index - start_index - 1
+            if gap <= 0:
+                continue
+            for offset in range(1, gap + 1):
+                frame_payload = frames[start_index + offset]
+                if any(
+                    int(item["track_id"]) == track_id
+                    for item in frame_payload["detections"]
+                ):
+                    continue
+                ratio = offset / (gap + 1)
+                start_keypoints = start.get("keypoints", [])
+                end_keypoints = end.get("keypoints", [])
+                keypoints = []
+                if len(start_keypoints) == len(end_keypoints):
+                    keypoints = [
+                        _interpolate_values(a, b, ratio)
+                        for a, b in zip(start_keypoints, end_keypoints)
+                    ]
+                frame_payload["detections"].append(
+                    {
+                        "track_id": track_id,
+                        "bbox": _interpolate_values(start["bbox"], end["bbox"], ratio),
+                        "confidence": float(
+                            min(start["confidence"], end["confidence"])
+                        ),
+                        "keypoints": keypoints,
+                        "interpolated": True,
+                    }
+                )
+                filled += 1
+    return filled
+
+
 def analyze_video(
     video_path: Path,
     cache_dir: Path,
     model_name: str = "yolo11n-pose.pt",
     tracking_settings: TrackingSettings | None = None,
     progress_callback: ProgressCallback = None,
+    warning_callback: WarningCallback = None,
 ) -> AnalysisArtifacts:
     cache_path = make_cache_dir(cache_dir, video_path)
     preview_dir = cache_path / "previews"
     preview_dir.mkdir(parents=True, exist_ok=True)
     analysis_path = cache_path / "analysis.json"
     tracking_settings = tracking_settings or TrackingSettings()
+    resolved_device = resolve_yolo_device(
+        tracking_settings.device,
+        warning_callback=warning_callback,
+    )
 
     progress(progress_callback, 0.05, "Loading YOLO pose model...")
     model = YOLO(model_name)
@@ -240,10 +374,15 @@ def analyze_video(
             conf=float(tracking_settings.conf),
             iou=float(tracking_settings.iou),
             imgsz=int(tracking_settings.imgsz),
+            device=resolved_device,
         )
 
         for frame_index, result in enumerate(results):
-            frame_payload = {"frame_index": frame_index, "detections": []}
+            frame_payload = {
+                "frame_index": frame_index,
+                "detections": [],
+                "raw_detection_count": 0,
+            }
             image = result.orig_img.copy()
 
             if result.boxes is not None and result.boxes.id is not None:
@@ -264,6 +403,7 @@ def analyze_video(
                         "keypoints": keypoints,
                     }
                     frame_payload["detections"].append(detection)
+                    frame_payload["raw_detection_count"] += 1
 
                     preview_score = bbox_area * float(conf)
                     previous = best_tracks.get(int(track_id))
@@ -293,6 +433,7 @@ def analyze_video(
         }
         for track_id, track in sorted(best_tracks.items())
     ]
+    interpolated_detections = interpolate_track_gaps(frames)
 
     payload = {
         "video": {
@@ -303,6 +444,8 @@ def analyze_video(
             "total_frames": total_frames,
             "model_name": model_name,
             "tracking_settings": tracking_settings.__dict__,
+            "interpolated_detections": interpolated_detections,
+            "interpolation_applied": True,
         },
         "tracks": track_entries,
         "frames": frames,
@@ -322,20 +465,44 @@ def crop_person(frame: np.ndarray, bbox: tuple[float, float, float, float]) -> n
     return frame[y1:y2, x1:x2]
 
 
-def init_face_swapper(swap_model_path: str | Path | None = None) -> tuple[FaceAnalysis, object]:
+def insightface_providers(device: str) -> tuple[list, int]:
+    if device.isdigit():
+        try:
+            import onnxruntime as ort
+
+            if "CUDAExecutionProvider" in ort.get_available_providers():
+                device_id = int(device)
+                providers = [
+                    ("CUDAExecutionProvider", {"device_id": device_id}),
+                    "CPUExecutionProvider",
+                ]
+                return providers, device_id
+        except Exception:
+            pass
+    return ["CPUExecutionProvider"], -1
+
+
+def init_face_swapper(
+    swap_model_path: str | Path | None = None,
+    swap_model_name: str = "inswapper_128",
+    device: str = "cpu",
+) -> tuple[FaceAnalysis, object]:
+    providers, ctx_id = insightface_providers(device)
     face_app = FaceAnalysis(
         name="buffalo_l",
-        providers=["CPUExecutionProvider"],
+        providers=providers,
     )
-    face_app.prepare(ctx_id=-1, det_size=(640, 640))
-    resolved_model_path = ensure_swap_model_available(
+    face_app.prepare(ctx_id=ctx_id, det_size=(640, 640))
+    resolved_model_path = ensure_face_swap_model_available(
+        swap_model_name,
         swap_model_path,
-        auto_download=swap_model_path is None,
     )
-    swapper = get_model(
-        str(resolved_model_path),
-        providers=["CPUExecutionProvider"],
-    )
+    if swap_model_name in HYPERSWAP_MODELS:
+        import onnxruntime as ort
+
+        swapper = ort.InferenceSession(str(resolved_model_path), providers=providers)
+    else:
+        swapper = get_model(str(resolved_model_path), providers=providers)
     return face_app, swapper
 
 
@@ -437,6 +604,7 @@ def apply_face_swap(
     source_face,
     max_yaw: float,
     max_pitch: float,
+    swap_model_name: str = "inswapper_128",
 ) -> None:
     x1, y1, x2, y2 = [int(v) for v in bbox]
     roi = frame[max(0, y1):max(0, y2), max(0, x1):max(0, x2)].copy()
@@ -454,10 +622,38 @@ def apply_face_swap(
         apply_blackout(frame, region)
         return
 
-    swapped = swapper.get(roi, target_face, source_face, paste_back=True)
-    frame[max(0, y1):max(0, y2), max(0, x1):max(0, x2)] = np.clip(
-        swapped, 0, 255
-    ).astype(np.uint8)
+    if swap_model_name in HYPERSWAP_MODELS:
+        swapped = apply_hyperswap(roi, target_face, source_face, swapper)
+    else:
+        swapped = swapper.get(roi, target_face, source_face, paste_back=True)
+    frame[max(0, y1):max(0, y2), max(0, x1):max(0, x2)] = np.clip(swapped, 0, 255).astype(np.uint8)
+
+
+def apply_hyperswap(roi: np.ndarray, target_face, source_face, session) -> np.ndarray:
+    crop, affine = norm_crop2(roi, target_face.kps, image_size=256)
+    target_tensor = crop[:, :, ::-1].astype(np.float32) / 255.0
+    target_tensor = (target_tensor - 0.5) / 0.5
+    target_tensor = np.expand_dims(target_tensor.transpose(2, 0, 1), axis=0)
+    source_embedding = source_face.normed_embedding.reshape(1, -1).astype(np.float32)
+
+    inputs = {}
+    for model_input in session.get_inputs():
+        if model_input.name == "source":
+            inputs[model_input.name] = source_embedding
+        elif model_input.name == "target":
+            inputs[model_input.name] = target_tensor
+    output = session.run(None, inputs)[0][0].transpose(1, 2, 0)
+    output = ((output * 0.5 + 0.5).clip(0, 1)[:, :, ::-1] * 255).astype(np.uint8)
+
+    inverse = cv2.invertAffineTransform(affine)
+    roi_h, roi_w = roi.shape[:2]
+    pasted = cv2.warpAffine(output, inverse, (roi_w, roi_h), borderMode=cv2.BORDER_REPLICATE)
+    mask = np.zeros((256, 256), dtype=np.float32)
+    margin = 12
+    mask[margin:-margin, margin:-margin] = 1.0
+    mask = cv2.GaussianBlur(mask, (31, 31), 0)
+    mask = cv2.warpAffine(mask, inverse, (roi_w, roi_h)).clip(0, 1)[..., None]
+    return pasted.astype(np.float32) * mask + roi.astype(np.float32) * (1.0 - mask)
 
 
 def render_video(
@@ -466,9 +662,12 @@ def render_video(
     track_configs: dict[str, dict],
     temp_video_path: Path,
     swap_model_path: str | Path | None = None,
+    swap_model_name: str = "inswapper_128",
+    device: str = "cpu",
     max_face_yaw: float = 20.0,
     max_face_pitch: float = 20.0,
     progress_callback: ProgressCallback = None,
+    warning_callback: WarningCallback = None,
 ) -> None:
     face_app = None
     swapper = None
@@ -490,6 +689,22 @@ def render_video(
         ok, frame = cap.read()
         if not ok:
             break
+
+        raw_detection_count = frame_payload.get(
+            "raw_detection_count",
+            len(frame_payload["detections"]),
+        )
+        if raw_detection_count == 0:
+            frame[:] = 0
+            writer.write(frame)
+            if total_frames:
+                ratio = 0.7 + (0.2 * min(frame_index + 1, total_frames) / total_frames)
+                progress(
+                    progress_callback,
+                    ratio,
+                    f"Applying anonymization... {frame_index + 1}/{total_frames}",
+                )
+            continue
 
         for detection in frame_payload["detections"]:
             config = track_configs.get(str(detection["track_id"]), {"mode": "none"})
@@ -514,7 +729,17 @@ def render_video(
                     continue
                 if face_app is None or swapper is None:
                     progress(progress_callback, 0.75, "Initializing InsightFace...")
-                    face_app, swapper = init_face_swapper(swap_model_path)
+                    providers, _ = insightface_providers(device)
+                    if device != "cpu" and providers[0] == "CPUExecutionProvider":
+                        emit_warning(
+                            warning_callback,
+                            f"Face swap fell back from {device} to CPU because a compatible ONNX Runtime provider was unavailable.",
+                        )
+                    face_app, swapper = init_face_swapper(
+                        swap_model_path,
+                        swap_model_name=swap_model_name,
+                        device=device,
+                    )
                 if face_asset not in source_faces:
                     source_faces[face_asset] = pick_source_face(face_app, Path(face_asset))
                 apply_face_swap(
@@ -526,6 +751,7 @@ def render_video(
                     source_faces[face_asset],
                     max_face_yaw,
                     max_face_pitch,
+                    swap_model_name=swap_model_name,
                 )
 
         writer.write(frame)
@@ -641,11 +867,16 @@ def anonymize_video(
     track_configs: dict[str, dict],
     process_audio: bool = False,
     swap_model_path: str | Path | None = None,
+    swap_model_name: str = "inswapper_128",
+    device: str = "cpu",
     max_face_yaw: float = 20.0,
     max_face_pitch: float = 20.0,
     progress_callback: ProgressCallback = None,
+    warning_callback: WarningCallback = None,
 ) -> Path:
     analysis = load_analysis(analysis_path)
+    if not analysis["video"].get("interpolation_applied", False):
+        interpolate_track_gaps(analysis["frames"])
     render_source_path = Path(analysis["video"]["path"])
     output_path = ensure_output_path(output_base_path)
     temp_video_path = analysis_path.parent / "__camo_rendered.mp4"
@@ -657,9 +888,12 @@ def anonymize_video(
         track_configs=track_configs,
         temp_video_path=temp_video_path,
         swap_model_path=swap_model_path,
+        swap_model_name=swap_model_name,
+        device=device,
         max_face_yaw=max_face_yaw,
         max_face_pitch=max_face_pitch,
         progress_callback=progress_callback,
+        warning_callback=warning_callback,
     )
 
     progress(progress_callback, 0.93, "Muxing audio...")

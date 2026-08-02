@@ -8,7 +8,9 @@ CAMO is a Streamlit app for anonymizing conversation videos.
 
 - Browse and select a local video
 - Track people with an Ultralytics YOLO pose model
+- Automatically detect CPU/CUDA/MPS devices, show their current utilization, and choose the tracking device
 - Review unique tracked people and choose a masking mode per person
+- Interpolate every gap bounded by detections of the same track ID; render frames with no raw person detection fully black
 - Apply optional voice anonymization with a small random pitch shift
 - Save the processed video next to the original file
 
@@ -18,7 +20,12 @@ CAMO is a Streamlit app for anonymizing conversation videos.
 - `mosaic`
 - `blackout`
 
+Face swap models can be selected in the UI. CAMO supports FaceFusion HyperSwap
+1a/1b/1c at 256x256 (ResearchRAIL) and InsightFace InSwapper at 128x128.
+Selected models are downloaded from their official release when needed.
+
 When `face swap` is selected, CAMO uses `insightface` and only swaps faces that are close enough to frontal. Non-frontal or undetected faces fall back to blackout for safety.
+Face detection and swapping use the selected CUDA GPU when ONNX Runtime's CUDA provider is available. CPU is used as a fallback; MPS currently uses CPU for face swapping.
 
 ## Setup
 
@@ -30,8 +37,11 @@ pip install -r requirements.txt
 
 2. Put face images for swapping into `faces/`
 
-3. CAMO will auto-download `inswapper_128.onnx` from the official InsightFace release on startup if it is missing.
-   You can also place it in one of these locations, or provide its path in the app:
+3. CAMO downloads the face swap model selected in the UI from its official release
+   when it is missing. Models can also be placed locally or selected with the custom
+   model path field. HyperSwap models are stored under `./models/`.
+
+   InSwapper is searched in these locations:
 
 ```text
 ./inswapper_128.onnx

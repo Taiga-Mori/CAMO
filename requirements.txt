@@ -4,4 +4,6 @@ Pillow>=10.0
 streamlit>=1.32
 ultralytics>=8.3.0
 insightface>=0.7.3
-onnxruntime>=1.17.0
+onnxruntime-gpu>=1.17.0; platform_system != "Darwin"
+onnxruntime>=1.17.0; platform_system == "Darwin"
+psutil>=5.9

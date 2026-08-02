@@ -209,3 +209,5 @@ __marimo__/
 # CAMO
 .camo_cache/
 .DS_Store
+models/*.onnx
+models/*.onnx.download

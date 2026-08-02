@@ -6,11 +6,14 @@ import shutil
 import streamlit as st
 from PIL import Image
 
+from camo.devices import detect_compute_devices
+
 from camo.pipeline import (
     analyze_video,
     anonymize_video,
     cleanup_path,
-    ensure_swap_model_available,
+    ensure_face_swap_model_available,
+    insightface_providers,
     list_swap_face_assets,
     load_analysis,
     TrackingSettings,
@@ -30,6 +33,12 @@ MASK_OPTIONS = {
     "mosaic": "mosaic",
     "blackout": "blackout",
 }
+FACE_SWAP_MODELS = {
+    "HyperSwap 1a 256": "hyperswap_1a_256",
+    "HyperSwap 1b 256": "hyperswap_1b_256",
+    "HyperSwap 1c 256": "hyperswap_1c_256",
+    "InSwapper 128": "inswapper_128",
+}
 
 
 def ensure_state() -> None:
@@ -40,6 +49,8 @@ def ensure_state() -> None:
     st.session_state.setdefault("last_error", "")
     st.session_state.setdefault("uploaded_video_name", "")
     st.session_state.setdefault("uploaded_video_path", "")
+    st.session_state.setdefault("export_warnings", [])
+    st.session_state.setdefault("analysis_warnings", [])
 
 
 def clear_processing_cache() -> None:
@@ -52,6 +63,8 @@ def clear_processing_cache() -> None:
     st.session_state["analysis_path"] = ""
     st.session_state["uploaded_video_path"] = ""
     st.session_state["uploaded_video_name"] = ""
+    st.session_state["export_warnings"] = []
+    st.session_state["analysis_warnings"] = []
 
 
 def persist_uploaded_video(uploaded_file) -> Path:
@@ -90,14 +103,6 @@ def main() -> None:
     st.caption("Conversation Anonymization and Masking Operator")
     st.image(APP_ICON, width=220, output_format="PNG")
 
-    if "swap_model_status" not in st.session_state:
-        try:
-            with st.spinner("Checking face swap model..."):
-                resolved_model = ensure_swap_model_available()
-            st.session_state["swap_model_status"] = f"Ready: {resolved_model}"
-        except Exception as exc:
-            st.session_state["swap_model_status"] = f"Unavailable: {exc}"
-
     with st.sidebar:
         st.subheader("Input Video")
         uploaded_video = st.file_uploader(
@@ -124,12 +129,43 @@ def main() -> None:
         st.session_state["local_video_path"] = current_path.strip()
 
         model_name = st.text_input("YOLO pose model", value=DEFAULT_MODEL)
-        swap_model_path = st.text_input(
-            "Face swap model path",
-            value="",
-            placeholder="/absolute/path/to/inswapper_128.onnx",
+        swap_model_label = st.selectbox(
+            "Face swap model",
+            options=list(FACE_SWAP_MODELS),
         )
+        swap_model_name = FACE_SWAP_MODELS[swap_model_label]
+        swap_model_path = st.text_input(
+            "Custom face swap model path (optional)",
+            value="",
+            placeholder=f"/absolute/path/to/{swap_model_name}.onnx",
+        )
+        if swap_model_name.startswith("hyperswap"):
+            st.caption("HyperSwap weights use the ResearchRAIL license.")
         run_audio = st.checkbox("Anonymize audio", value=False)
+        st.subheader("Compute device")
+        compute_devices = detect_compute_devices()
+        device_by_value = {device.value: device for device in compute_devices}
+        device_values = list(device_by_value)
+        selected_device = st.selectbox(
+            "Device for tracking and face swap",
+            options=device_values,
+            format_func=lambda value: device_by_value[value].label,
+            help="The current utilization is refreshed whenever the app reruns.",
+        )
+        if selected_device == "mps":
+            st.warning("Face swap will fall back to CPU when MPS is selected.")
+        elif selected_device.isdigit():
+            face_providers, _ = insightface_providers(selected_device)
+            if face_providers[0] == "CPUExecutionProvider":
+                st.warning(
+                    "ONNX Runtime CUDA provider is unavailable. "
+                    "Face swap will fall back to CPU."
+                )
+            else:
+                st.caption(f"Face swap: CUDA:{selected_device}")
+        for device in compute_devices:
+            marker = " (selected)" if device.value == selected_device else ""
+            st.caption(f"{device.label}{marker}: {device.utilization}")
         with st.expander("Advanced tracking settings"):
             tracker_type = st.selectbox("Tracker", options=["bytetrack", "botsort"], index=0)
             conf = st.slider("Detection confidence", 0.05, 0.95, 0.25, 0.05)
@@ -142,6 +178,19 @@ def main() -> None:
             match_thresh = st.slider("Match threshold", 0.05, 0.95, 0.80, 0.05)
             max_face_yaw = st.slider("Max face yaw for swap", 0, 90, 20, 1)
             max_face_pitch = st.slider("Max face pitch for swap", 0, 90, 20, 1)
+
+    swap_status_key = f"{swap_model_name}:{swap_model_path.strip()}"
+    if st.session_state.get("swap_model_status_key") != swap_status_key:
+        try:
+            with st.spinner(f"Checking {swap_model_label}..."):
+                resolved_model = ensure_face_swap_model_available(
+                    swap_model_name,
+                    swap_model_path.strip() or None,
+                )
+            st.session_state["swap_model_status"] = f"Ready: {resolved_model}"
+        except Exception as exc:
+            st.session_state["swap_model_status"] = f"Unavailable: {exc}"
+        st.session_state["swap_model_status_key"] = swap_status_key
 
     if st.session_state["last_error"]:
         st.error(st.session_state["last_error"])
@@ -168,10 +217,15 @@ def main() -> None:
         if st.button("1. Analyze people", type="primary", use_container_width=True):
             status = st.empty()
             progress = st.progress(0.0)
+            analysis_warnings: set[str] = set()
+            st.session_state["analysis_warnings"] = []
 
             def report(progress_value: float, message: str) -> None:
                 progress.progress(max(0.0, min(progress_value, 1.0)))
                 status.info(message)
+
+            def report_analysis_warning(message: str) -> None:
+                analysis_warnings.add(message)
 
             try:
                 analysis = analyze_video(
@@ -188,10 +242,13 @@ def main() -> None:
                         new_track_thresh=new_track_thresh,
                         track_buffer=track_buffer,
                         match_thresh=match_thresh,
+                        device=selected_device,
                     ),
                     progress_callback=report,
+                    warning_callback=report_analysis_warning,
                 )
                 st.session_state["analysis_path"] = str(analysis.analysis_path)
+                st.session_state["analysis_warnings"] = sorted(analysis_warnings)
                 progress.progress(1.0)
                 status.success("Analysis completed.")
             except Exception as exc:
@@ -199,6 +256,8 @@ def main() -> None:
                 status.error(f"Analysis failed: {exc}")
         elif st.session_state["analysis_path"]:
             st.info("Using cached tracking results. You can change anonymization settings and export again without re-running tracking.")
+        for warning in st.session_state.get("analysis_warnings", []):
+            st.warning(warning)
 
     analysis_path_str = st.session_state["analysis_path"]
     if not analysis_path_str:
@@ -210,6 +269,15 @@ def main() -> None:
         st.write(f"Frames: {analysis['video']['total_frames']}")
         st.write(f"FPS: {analysis['video']['fps']:.2f}")
         st.write(f"Tracked people: {len(analysis['tracks'])}")
+        st.write(
+            f"Interpolated detections: {analysis['video'].get('interpolated_detections', 0)}"
+        )
+        blackout_frames = sum(
+            1
+            for frame in analysis["frames"]
+            if frame.get("raw_detection_count", len(frame["detections"])) == 0
+        )
+        st.write(f"Full-black safety frames: {blackout_frames}")
 
     swap_assets = list_swap_face_assets(FACE_DIR)
     st.subheader("2. Configure anonymization per person")
@@ -261,10 +329,15 @@ def main() -> None:
     if st.button("Export anonymized video", type="primary", use_container_width=True):
         progress = st.progress(0.0)
         status = st.empty()
+        export_warnings: set[str] = set()
+        st.session_state["export_warnings"] = []
 
         def report(progress_value: float, message: str) -> None:
             progress.progress(max(0.0, min(progress_value, 1.0)))
             status.info(message)
+
+        def report_warning(message: str) -> None:
+            export_warnings.add(message)
 
         try:
             output_path = anonymize_video(
@@ -274,17 +347,23 @@ def main() -> None:
                 track_configs=track_configs,
                 process_audio=run_audio,
                 swap_model_path=swap_model_path.strip() or None,
+                swap_model_name=swap_model_name,
+                device=selected_device,
                 max_face_yaw=float(max_face_yaw),
                 max_face_pitch=float(max_face_pitch),
                 progress_callback=report,
+                warning_callback=report_warning,
             )
             st.session_state["output_path"] = str(output_path)
+            st.session_state["export_warnings"] = sorted(export_warnings)
             progress.progress(1.0)
             status.success(f"Saved: {output_path}")
         except Exception as exc:
             status.error(f"Export failed: {exc}")
 
     if st.session_state["output_path"]:
+        for warning in st.session_state.get("export_warnings", []):
+            st.warning(warning)
         st.success(f"Output file: {st.session_state['output_path']}")
         output_path = Path(st.session_state["output_path"])
         if output_path.exists():
