@@ -19,8 +19,13 @@ import numpy as np
 from insightface.app import FaceAnalysis
 from insightface.model_zoo import get_model
 from insightface.utils.storage import download_onnx
-from insightface.utils.face_align import norm_crop2
 from ultralytics import YOLO
+
+from camo.dreamidv import (
+    DreamIDVSettings,
+    dreamidv_device_available,
+    run_dreamidv_video,
+)
 
 
 ProgressCallback = Callable[[float, str], None] | None
@@ -47,6 +52,13 @@ class TrackingSettings:
     device: str = "cpu"
 
 
+@dataclass(frozen=True)
+class AlignedFaceSwapSpec:
+    crop_size: int
+    template: np.ndarray
+    uses_model_mask: bool = False
+
+
 DEFAULT_SWAP_MODEL_CANDIDATES = [
     Path("inswapper_128.onnx"),
     Path("models/inswapper_128.onnx"),
@@ -57,6 +69,31 @@ DEFAULT_SWAP_MODEL_CANDIDATES = [
 HYPERSWAP_MODELS = {
     name: f"https://github.com/facefusion/facefusion-assets/releases/download/models-3.3.0/{name}.onnx"
     for name in ("hyperswap_1a_256", "hyperswap_1b_256", "hyperswap_1c_256")
+}
+DREAMIDV_MODEL = "dreamidv_faster"
+HYPERSWAP_ARCFACE_128_TEMPLATE = np.array(
+    [
+        [0.36167656, 0.40387734],
+        [0.63696719, 0.40235469],
+        [0.50019687, 0.56044219],
+        [0.38710391, 0.72160547],
+        [0.61507734, 0.72034453],
+    ],
+    dtype=np.float32,
+)
+ALIGNED_FACE_SWAP_SPECS = {
+    "inswapper_128": AlignedFaceSwapSpec(
+        crop_size=128,
+        template=HYPERSWAP_ARCFACE_128_TEMPLATE,
+    ),
+    **{
+        model_name: AlignedFaceSwapSpec(
+            crop_size=256,
+            template=HYPERSWAP_ARCFACE_128_TEMPLATE,
+            uses_model_mask=True,
+        )
+        for model_name in HYPERSWAP_MODELS
+    },
 }
 
 
@@ -110,6 +147,8 @@ def list_swap_face_assets(face_dir: Path) -> dict[str, Path]:
 
     assets = {}
     for file_path in sorted(face_dir.iterdir()):
+        if file_path.name.startswith("."):
+            continue
         if file_path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
             assets[file_path.name] = file_path
     return assets
@@ -185,6 +224,13 @@ def ensure_face_swap_model_available(
     model_name: str,
     custom_path: str | Path | None = None,
 ) -> Path:
+    if model_name == DREAMIDV_MODEL:
+        if custom_path:
+            path = Path(custom_path).expanduser()
+            if not path.exists():
+                raise RuntimeError(f"DreamID-V checkpoint was not found: {path}")
+            return path.resolve()
+        return Path("models/DreamID-V/dreamidv_faster.pth").resolve()
     if model_name == "inswapper_128":
         return ensure_swap_model_available(custom_path, auto_download=custom_path is None)
     if model_name not in HYPERSWAP_MODELS:
@@ -622,38 +668,141 @@ def apply_face_swap(
         apply_blackout(frame, region)
         return
 
-    if swap_model_name in HYPERSWAP_MODELS:
-        swapped = apply_hyperswap(roi, target_face, source_face, swapper)
-    else:
-        swapped = swapper.get(roi, target_face, source_face, paste_back=True)
+    swapped = apply_aligned_face_swap(
+        roi,
+        target_face,
+        source_face,
+        swapper,
+        swap_model_name,
+    )
     frame[max(0, y1):max(0, y2), max(0, x1):max(0, x2)] = np.clip(swapped, 0, 255).astype(np.uint8)
 
 
-def apply_hyperswap(roi: np.ndarray, target_face, source_face, session) -> np.ndarray:
-    crop, affine = norm_crop2(roi, target_face.kps, image_size=256)
+def align_face_crop(
+    roi: np.ndarray,
+    face_keypoints: np.ndarray,
+    spec: AlignedFaceSwapSpec,
+) -> tuple[np.ndarray, np.ndarray] | tuple[None, None]:
+    target_points = spec.template * spec.crop_size
+    affine = cv2.estimateAffinePartial2D(
+        face_keypoints.astype(np.float32),
+        target_points,
+        method=cv2.RANSAC,
+        ransacReprojThreshold=100,
+    )[0]
+    if affine is None:
+        return None, None
+    crop = cv2.warpAffine(
+        roi,
+        affine,
+        (spec.crop_size, spec.crop_size),
+        borderMode=cv2.BORDER_REPLICATE,
+        flags=cv2.INTER_AREA,
+    )
+    return crop, affine
+
+
+def infer_aligned_face_swap(
+    crop: np.ndarray,
+    source_face,
+    swapper,
+    swap_model_name: str,
+) -> tuple[np.ndarray, np.ndarray | None]:
+    if swap_model_name == "inswapper_128":
+        blob = cv2.dnn.blobFromImage(
+            crop,
+            1.0 / float(swapper.input_std),
+            swapper.input_size,
+            (swapper.input_mean,) * 3,
+            swapRB=True,
+        )
+        source_embedding = source_face.normed_embedding.reshape(1, -1)
+        source_embedding = np.dot(source_embedding, swapper.emap)
+        source_embedding /= np.linalg.norm(source_embedding)
+        prediction = swapper.session.run(
+            swapper.output_names,
+            {
+                swapper.input_names[0]: blob,
+                swapper.input_names[1]: source_embedding,
+            },
+        )[0]
+        output = prediction[0].transpose(1, 2, 0)
+        output = (output.clip(0, 1)[:, :, ::-1] * 255).astype(np.uint8)
+        return output, None
+
     target_tensor = crop[:, :, ::-1].astype(np.float32) / 255.0
     target_tensor = (target_tensor - 0.5) / 0.5
     target_tensor = np.expand_dims(target_tensor.transpose(2, 0, 1), axis=0)
     source_embedding = source_face.normed_embedding.reshape(1, -1).astype(np.float32)
 
     inputs = {}
-    for model_input in session.get_inputs():
+    for model_input in swapper.get_inputs():
         if model_input.name == "source":
             inputs[model_input.name] = source_embedding
         elif model_input.name == "target":
             inputs[model_input.name] = target_tensor
-    output = session.run(None, inputs)[0][0].transpose(1, 2, 0)
+    outputs = swapper.run(None, inputs)
+    output = outputs[0][0].transpose(1, 2, 0)
     output = ((output * 0.5 + 0.5).clip(0, 1)[:, :, ::-1] * 255).astype(np.uint8)
+    model_mask = outputs[1][0, 0].astype(np.float32).clip(0, 1)
+    return output, model_mask
 
+
+def create_aligned_swap_mask(
+    crop_size: int,
+    model_mask: np.ndarray | None,
+) -> np.ndarray:
+    mask = np.zeros((crop_size, crop_size), dtype=np.float32)
+    margin = max(4, round(crop_size * 0.05))
+    mask[margin:-margin, margin:-margin] = 1.0
+    blur_size = max(5, round(crop_size * 0.12))
+    if blur_size % 2 == 0:
+        blur_size += 1
+    mask = cv2.GaussianBlur(mask, (blur_size, blur_size), 0)
+    if model_mask is not None:
+        model_mask = cv2.resize(model_mask, (crop_size, crop_size))
+        model_mask = cv2.GaussianBlur(model_mask.clip(0, 1), (15, 15), 0)
+        mask *= model_mask
+    return mask.clip(0, 1)
+
+
+def paste_aligned_face(
+    roi: np.ndarray,
+    swapped_crop: np.ndarray,
+    crop_mask: np.ndarray,
+    affine: np.ndarray,
+) -> np.ndarray:
     inverse = cv2.invertAffineTransform(affine)
     roi_h, roi_w = roi.shape[:2]
-    pasted = cv2.warpAffine(output, inverse, (roi_w, roi_h), borderMode=cv2.BORDER_REPLICATE)
-    mask = np.zeros((256, 256), dtype=np.float32)
-    margin = 12
-    mask[margin:-margin, margin:-margin] = 1.0
-    mask = cv2.GaussianBlur(mask, (31, 31), 0)
-    mask = cv2.warpAffine(mask, inverse, (roi_w, roi_h)).clip(0, 1)[..., None]
+    pasted = cv2.warpAffine(
+        swapped_crop,
+        inverse,
+        (roi_w, roi_h),
+        borderMode=cv2.BORDER_REPLICATE,
+    )
+    mask = cv2.warpAffine(crop_mask, inverse, (roi_w, roi_h)).clip(0, 1)[..., None]
     return pasted.astype(np.float32) * mask + roi.astype(np.float32) * (1.0 - mask)
+
+
+def apply_aligned_face_swap(
+    roi: np.ndarray,
+    target_face,
+    source_face,
+    swapper,
+    swap_model_name: str,
+) -> np.ndarray:
+    spec = ALIGNED_FACE_SWAP_SPECS[swap_model_name]
+    crop, affine = align_face_crop(roi, target_face.kps, spec)
+    if crop is None or affine is None:
+        return roi
+    swapped_crop, model_mask = infer_aligned_face_swap(
+        crop,
+        source_face,
+        swapper,
+        swap_model_name,
+    )
+    crop_mask = create_aligned_swap_mask(spec.crop_size, model_mask)
+    return paste_aligned_face(roi, swapped_crop, crop_mask, affine)
 
 
 def render_video(
@@ -668,10 +817,18 @@ def render_video(
     max_face_pitch: float = 20.0,
     progress_callback: ProgressCallback = None,
     warning_callback: WarningCallback = None,
+    dreamidv_track_videos: dict[str, Path] | None = None,
 ) -> None:
     face_app = None
     swapper = None
     source_faces: dict[str, object] = {}
+    dreamidv_captures: dict[str, cv2.VideoCapture] = {}
+    if dreamidv_track_videos:
+        for track_id, generated_path in dreamidv_track_videos.items():
+            generated_cap = cv2.VideoCapture(str(generated_path))
+            if not generated_cap.isOpened():
+                raise RuntimeError(f"Could not open DreamID-V output: {generated_path}")
+            dreamidv_captures[str(track_id)] = generated_cap
 
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -689,6 +846,10 @@ def render_video(
         ok, frame = cap.read()
         if not ok:
             break
+        dreamidv_frames: dict[str, np.ndarray | None] = {}
+        for track_id, generated_cap in dreamidv_captures.items():
+            ok_generated, generated_frame = generated_cap.read()
+            dreamidv_frames[track_id] = generated_frame if ok_generated else None
 
         raw_detection_count = frame_payload.get(
             "raw_detection_count",
@@ -727,6 +888,20 @@ def render_video(
                 if not face_asset:
                     apply_blackout(frame, region)
                     continue
+                if swap_model_name == DREAMIDV_MODEL:
+                    generated_frame = dreamidv_frames.get(str(detection["track_id"]))
+                    if generated_frame is None:
+                        apply_blackout(frame, region)
+                        continue
+                    if generated_frame.shape[:2] != frame.shape[:2]:
+                        generated_frame = cv2.resize(
+                            generated_frame,
+                            (frame.shape[1], frame.shape[0]),
+                            interpolation=cv2.INTER_LANCZOS4,
+                        )
+                    x1, y1, x2, y2 = region
+                    frame[y1:y2, x1:x2] = generated_frame[y1:y2, x1:x2]
+                    continue
                 if face_app is None or swapper is None:
                     progress(progress_callback, 0.75, "Initializing InsightFace...")
                     providers, _ = insightface_providers(device)
@@ -760,7 +935,42 @@ def render_video(
             progress(progress_callback, ratio, f"Applying anonymization... {frame_index + 1}/{total_frames}")
 
     cap.release()
+    for generated_cap in dreamidv_captures.values():
+        generated_cap.release()
     writer.release()
+
+
+def create_dreamidv_driver_video(
+    video_path: Path,
+    analysis: dict,
+    target_track_id: str,
+    output_path: Path,
+) -> Path:
+    """Keep the target face visible and hide competing faces for DWPose selection."""
+    cap = cv2.VideoCapture(str(video_path))
+    if not cap.isOpened():
+        raise RuntimeError(f"Could not open DreamID-V driver video: {video_path}")
+    fps = float(analysis["video"]["fps"]) or 30.0
+    width = int(analysis["video"]["width"])
+    height = int(analysis["video"]["height"])
+    writer = cv2.VideoWriter(
+        str(output_path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height)
+    )
+    for frame_payload in analysis["frames"]:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        for detection in frame_payload["detections"]:
+            if str(detection["track_id"]) == str(target_track_id):
+                continue
+            region = estimate_face_region(
+                detection["bbox"], detection.get("keypoints", []), frame.shape
+            )
+            apply_blackout(frame, region)
+        writer.write(frame)
+    cap.release()
+    writer.release()
+    return output_path
 
 
 def mux_audio(
@@ -873,39 +1083,112 @@ def anonymize_video(
     max_face_pitch: float = 20.0,
     progress_callback: ProgressCallback = None,
     warning_callback: WarningCallback = None,
+    dreamidv_settings: DreamIDVSettings | None = None,
 ) -> Path:
     analysis = load_analysis(analysis_path)
     if not analysis["video"].get("interpolation_applied", False):
         interpolate_track_gaps(analysis["frames"])
     render_source_path = Path(analysis["video"]["path"])
     output_path = ensure_output_path(output_base_path)
-    temp_video_path = analysis_path.parent / "__camo_rendered.mp4"
-
-    progress(progress_callback, 0.72, "Rendering anonymized video...")
-    render_video(
-        video_path=render_source_path,
-        analysis=analysis,
-        track_configs=track_configs,
-        temp_video_path=temp_video_path,
-        swap_model_path=swap_model_path,
-        swap_model_name=swap_model_name,
-        device=device,
-        max_face_yaw=max_face_yaw,
-        max_face_pitch=max_face_pitch,
-        progress_callback=progress_callback,
-        warning_callback=warning_callback,
+    temp_fd, temp_video_name = tempfile.mkstemp(
+        prefix="__camo_rendered_",
+        suffix=".mp4",
+        dir=analysis_path.parent,
     )
+    os.close(temp_fd)
+    temp_video_path = Path(temp_video_name)
+    dreamidv_root: Path | None = None
+    dreamidv_track_videos: dict[str, Path] = {}
 
-    progress(progress_callback, 0.93, "Muxing audio...")
-    mux_audio(
-        source_video=source_video_path,
-        rendered_video=temp_video_path,
-        output_path=output_path,
-        process_audio=process_audio,
-    )
+    if swap_model_name == DREAMIDV_MODEL:
+        if not device.isdigit():
+            emit_warning(
+                warning_callback,
+                f"DreamID-V could not use selected device {device}; a CUDA GPU is required.",
+            )
+            raise RuntimeError("DreamID-V Faster requires a CUDA GPU.")
+        settings = dreamidv_settings or DreamIDVSettings()
+        if swap_model_path:
+            settings = DreamIDVSettings(
+                repository=settings.repository,
+                python=settings.python,
+                wan_checkpoint_dir=settings.wan_checkpoint_dir,
+                dreamidv_checkpoint=Path(swap_model_path),
+                size=settings.size,
+                sample_steps=settings.sample_steps,
+                seed=settings.seed,
+                max_chunk_frames=settings.max_chunk_frames,
+                offload_model=settings.offload_model,
+            )
+        if not dreamidv_device_available(settings, Path(__file__).resolve().parent.parent, device):
+            emit_warning(
+                warning_callback,
+                f"DreamID-V could not use selected CUDA device {device}.",
+            )
+            raise RuntimeError(f"DreamID-V could not use selected CUDA device {device}.")
+        dreamidv_root = Path(tempfile.mkdtemp(prefix="dreamidv_", dir=analysis_path.parent))
+        face_swap_tracks = {
+            str(track_id): config
+            for track_id, config in track_configs.items()
+            if config.get("mode") == "face_swap" and config.get("face_asset")
+        }
+        try:
+            for index, (track_id, config) in enumerate(face_swap_tracks.items()):
+                progress(
+                    progress_callback,
+                    0.70 + 0.02 * index / max(1, len(face_swap_tracks)),
+                    f"Preparing DreamID-V for track {track_id}...",
+                )
+                track_dir = dreamidv_root / f"track_{track_id}"
+                track_dir.mkdir(parents=True, exist_ok=True)
+                driver_path = create_dreamidv_driver_video(
+                    render_source_path,
+                    analysis,
+                    track_id,
+                    track_dir / "driver.mp4",
+                )
+                generated_path = track_dir / "generated.mp4"
+                run_dreamidv_video(
+                    input_video=driver_path,
+                    reference_image=Path(config["face_asset"]),
+                    output_video=generated_path,
+                    work_dir=track_dir / "chunks",
+                    device=device,
+                    settings=settings,
+                    progress_callback=None,
+                )
+                dreamidv_track_videos[track_id] = generated_path
+        except Exception:
+            cleanup_path(dreamidv_root)
+            raise
 
-    if temp_video_path.exists():
-        temp_video_path.unlink()
+    try:
+        progress(progress_callback, 0.72, "Rendering anonymized video...")
+        render_video(
+            video_path=render_source_path,
+            analysis=analysis,
+            track_configs=track_configs,
+            temp_video_path=temp_video_path,
+            swap_model_path=swap_model_path,
+            swap_model_name=swap_model_name,
+            device=device,
+            max_face_yaw=max_face_yaw,
+            max_face_pitch=max_face_pitch,
+            progress_callback=progress_callback,
+            warning_callback=warning_callback,
+            dreamidv_track_videos=dreamidv_track_videos,
+        )
+
+        progress(progress_callback, 0.93, "Muxing audio...")
+        mux_audio(
+            source_video=source_video_path,
+            rendered_video=temp_video_path,
+            output_path=output_path,
+            process_audio=process_audio,
+        )
+    finally:
+        cleanup_path(temp_video_path)
+        cleanup_path(dreamidv_root)
 
     progress(progress_callback, 1.0, "Export complete.")
     return output_path

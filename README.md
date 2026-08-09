@@ -27,6 +27,39 @@ Selected models are downloaded from their official release when needed.
 When `face swap` is selected, CAMO uses `insightface` and only swaps faces that are close enough to frontal. Non-frontal or undetected faces fall back to blackout for safety.
 Face detection and swapping use the selected CUDA GPU when ONNX Runtime's CUDA provider is available. CPU is used as a fallback; MPS currently uses CPU for face swapping.
 
+CAMO also supports the official DreamID-V Faster pipeline. It runs in the isolated
+`venv-DreamID-V` environment, processes clips in at most 81-frame chunks, and
+composites each generated face back into the corresponding tracked person. This
+keeps the existing video-path input/output contract and allows DreamID-V tracks to
+be mixed with mosaic, blackout, and unprocessed tracks. DreamID-V requires CUDA;
+it does not fall back to CPU.
+
+The default DreamID-V model layout is:
+
+```text
+models/
+├── DreamID-V/dreamidv_faster.pth
+└── Wan2.1-T2V-1.3B/
+    ├── models_t5_umt5-xxl-enc-bf16.pth
+    ├── Wan2.1_VAE.pth
+    └── google/umt5-xxl/
+vendor/DreamID-V/pose/models/
+├── dw-ll_ucoco_384.onnx
+└── yolox_l.onnx
+```
+
+The same DreamID-V backend can be called from the command line:
+
+```sh
+conda run -n CAMO python -m camo.dreamidv \
+  input.mp4 faces/reference.png output.mp4 \
+  --device 0 --sample-steps 16
+```
+
+The positional interface is `input video`, `reference face image`, and `output video`.
+Run `python -m camo.dreamidv --help` for checkpoint, resolution, seed,
+and CPU-offload options.
+
 ## Setup
 
 1. Install dependencies:

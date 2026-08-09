@@ -7,6 +7,11 @@ import streamlit as st
 from PIL import Image
 
 from camo.devices import detect_compute_devices
+from camo.dreamidv import (
+    DreamIDVSettings,
+    dreamidv_device_available,
+    validate_dreamidv,
+)
 
 from camo.pipeline import (
     analyze_video,
@@ -38,6 +43,7 @@ FACE_SWAP_MODELS = {
     "HyperSwap 1b 256": "hyperswap_1b_256",
     "HyperSwap 1c 256": "hyperswap_1c_256",
     "InSwapper 128": "inswapper_128",
+    "DreamID-V Faster": "dreamidv_faster",
 }
 
 
@@ -137,10 +143,32 @@ def main() -> None:
         swap_model_path = st.text_input(
             "Custom face swap model path (optional)",
             value="",
-            placeholder=f"/absolute/path/to/{swap_model_name}.onnx",
+            placeholder=(
+                "/absolute/path/to/dreamidv_faster.pth"
+                if swap_model_name == "dreamidv_faster"
+                else f"/absolute/path/to/{swap_model_name}.onnx"
+            ),
         )
         if swap_model_name.startswith("hyperswap"):
             st.caption("HyperSwap weights use the ResearchRAIL license.")
+        if swap_model_name == "dreamidv_faster":
+            st.caption("DreamID-V is intended for research use and requires a CUDA GPU.")
+            dreamidv_wan_dir = st.text_input(
+                "Wan 2.1 1.3B checkpoint directory",
+                value="models/Wan2.1-T2V-1.3B",
+            )
+            dreamidv_size = st.selectbox(
+                "DreamID-V output size", options=["832*480", "1280*720"]
+            )
+            dreamidv_steps = st.slider("DreamID-V sampling steps", 4, 40, 16, 1)
+            dreamidv_seed = st.number_input("DreamID-V seed", value=42, step=1)
+            dreamidv_offload = st.checkbox("DreamID-V CPU offload", value=True)
+        else:
+            dreamidv_wan_dir = "models/Wan2.1-T2V-1.3B"
+            dreamidv_size = "832*480"
+            dreamidv_steps = 16
+            dreamidv_seed = 42
+            dreamidv_offload = True
         run_audio = st.checkbox("Anonymize audio", value=False)
         st.subheader("Compute device")
         compute_devices = detect_compute_devices()
@@ -153,16 +181,24 @@ def main() -> None:
             help="The current utilization is refreshed whenever the app reruns.",
         )
         if selected_device == "mps":
-            st.warning("Face swap will fall back to CPU when MPS is selected.")
-        elif selected_device.isdigit():
-            face_providers, _ = insightface_providers(selected_device)
-            if face_providers[0] == "CPUExecutionProvider":
-                st.warning(
-                    "ONNX Runtime CUDA provider is unavailable. "
-                    "Face swap will fall back to CPU."
-                )
+            if swap_model_name == "dreamidv_faster":
+                st.warning("DreamID-V cannot use MPS; select a CUDA GPU.")
             else:
-                st.caption(f"Face swap: CUDA:{selected_device}")
+                st.warning("Face swap will fall back to CPU when MPS is selected.")
+        elif selected_device.isdigit():
+            if swap_model_name == "dreamidv_faster":
+                st.caption(f"DreamID-V: CUDA:{selected_device}")
+            else:
+                face_providers, _ = insightface_providers(selected_device)
+                if face_providers[0] == "CPUExecutionProvider":
+                    st.warning(
+                        "ONNX Runtime CUDA provider is unavailable. "
+                        "Face swap will fall back to CPU."
+                    )
+                else:
+                    st.caption(f"Face swap: CUDA:{selected_device}")
+        elif swap_model_name == "dreamidv_faster":
+            st.warning("DreamID-V requires a CUDA GPU; CPU cannot be selected.")
         for device in compute_devices:
             marker = " (selected)" if device.value == selected_device else ""
             st.caption(f"{device.label}{marker}: {device.utilization}")
@@ -179,14 +215,38 @@ def main() -> None:
             max_face_yaw = st.slider("Max face yaw for swap", 0, 90, 20, 1)
             max_face_pitch = st.slider("Max face pitch for swap", 0, 90, 20, 1)
 
-    swap_status_key = f"{swap_model_name}:{swap_model_path.strip()}"
+    dreamidv_settings = DreamIDVSettings(
+        wan_checkpoint_dir=Path(dreamidv_wan_dir),
+        dreamidv_checkpoint=Path(
+            swap_model_path.strip() or "models/DreamID-V/dreamidv_faster.pth"
+        ),
+        size=dreamidv_size,
+        sample_steps=int(dreamidv_steps),
+        seed=int(dreamidv_seed),
+        offload_model=bool(dreamidv_offload),
+    )
+    if (
+        swap_model_name == "dreamidv_faster"
+        and selected_device.isdigit()
+        and not dreamidv_device_available(dreamidv_settings, ROOT_DIR, selected_device)
+    ):
+        st.warning(f"DreamID-V cannot use selected CUDA device {selected_device}.")
+    swap_status_key = (
+        f"{swap_model_name}:{swap_model_path.strip()}:{dreamidv_wan_dir}"
+        if swap_model_name == "dreamidv_faster"
+        else f"{swap_model_name}:{swap_model_path.strip()}"
+    )
     if st.session_state.get("swap_model_status_key") != swap_status_key:
         try:
             with st.spinner(f"Checking {swap_model_label}..."):
-                resolved_model = ensure_face_swap_model_available(
-                    swap_model_name,
-                    swap_model_path.strip() or None,
-                )
+                if swap_model_name == "dreamidv_faster":
+                    resolved = validate_dreamidv(dreamidv_settings, ROOT_DIR)
+                    resolved_model = resolved["dreamidv_checkpoint"]
+                else:
+                    resolved_model = ensure_face_swap_model_available(
+                        swap_model_name,
+                        swap_model_path.strip() or None,
+                    )
             st.session_state["swap_model_status"] = f"Ready: {resolved_model}"
         except Exception as exc:
             st.session_state["swap_model_status"] = f"Unavailable: {exc}"
@@ -353,6 +413,7 @@ def main() -> None:
                 max_face_pitch=float(max_face_pitch),
                 progress_callback=report,
                 warning_callback=report_warning,
+                dreamidv_settings=dreamidv_settings,
             )
             st.session_state["output_path"] = str(output_path)
             st.session_state["export_warnings"] = sorted(export_warnings)

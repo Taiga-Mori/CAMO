@@ -209,5 +209,10 @@ __marimo__/
 # CAMO
 .camo_cache/
 .DS_Store
+venv-DreamID-V/
+.tmp-pip/
 models/*.onnx
 models/*.onnx.download
+models/DreamID-V/
+models/Wan2.1-T2V-1.3B/
+vendor/DreamID-V/pose/models/*.onnx
