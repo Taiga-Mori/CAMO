@@ -501,6 +501,91 @@ def analyze_video(
     return AnalysisArtifacts(analysis_path=analysis_path, preview_dir=preview_dir)
 
 
+def analyze_image(
+    image_path: Path,
+    cache_dir: Path,
+    model_name: str = "yolo11n-pose.pt",
+    tracking_settings: TrackingSettings | None = None,
+    progress_callback: ProgressCallback = None,
+    warning_callback: WarningCallback = None,
+) -> AnalysisArtifacts:
+    """Detect people in one image and store video-compatible analysis data."""
+    cache_path = make_cache_dir(cache_dir, image_path)
+    preview_dir = cache_path / "previews"
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    analysis_path = cache_path / "analysis.json"
+    settings = tracking_settings or TrackingSettings()
+    resolved_device = resolve_yolo_device(settings.device, warning_callback)
+
+    progress(progress_callback, 0.1, "Loading YOLO pose model...")
+    model = YOLO(model_name)
+    progress(progress_callback, 0.35, "Detecting people...")
+    results = model.predict(
+        source=str(image_path),
+        verbose=False,
+        conf=float(settings.conf),
+        iou=float(settings.iou),
+        imgsz=int(settings.imgsz),
+        device=resolved_device,
+    )
+    if not results:
+        raise RuntimeError(f"Could not analyze image: {image_path}")
+    result = results[0]
+    image = result.orig_img.copy()
+    height, width = image.shape[:2]
+    detections: list[dict] = []
+    tracks: list[dict] = []
+
+    if result.boxes is not None:
+        boxes = result.boxes.xyxy.cpu().numpy()
+        confidences = result.boxes.conf.cpu().tolist()
+        for detection_index, (bbox, conf) in enumerate(zip(boxes, confidences)):
+            person_id = detection_index + 1
+            x1, y1, x2, y2 = [float(value) for value in bbox.tolist()]
+            detection = {
+                "track_id": person_id,
+                "bbox": [x1, y1, x2, y2],
+                "confidence": float(conf),
+                "keypoints": _to_keypoints(result, detection_index),
+            }
+            detections.append(detection)
+            preview_path = preview_dir / f"person_{person_id:04d}.jpg"
+            cv2.imwrite(str(preview_path), crop_person(image, (x1, y1, x2, y2)))
+            tracks.append(
+                {
+                    "track_id": person_id,
+                    "frame_index": 0,
+                    "thumbnail_path": str(preview_path),
+                }
+            )
+
+    payload = {
+        "media_type": "image",
+        "video": {
+            "path": str(image_path),
+            "fps": 0.0,
+            "width": width,
+            "height": height,
+            "total_frames": 1,
+            "model_name": model_name,
+            "tracking_settings": settings.__dict__,
+            "interpolated_detections": 0,
+            "interpolation_applied": True,
+        },
+        "tracks": tracks,
+        "frames": [
+            {
+                "frame_index": 0,
+                "detections": detections,
+                "raw_detection_count": len(detections),
+            }
+        ],
+    }
+    save_analysis(analysis_path, payload)
+    progress(progress_callback, 1.0, "Image analysis complete.")
+    return AnalysisArtifacts(analysis_path=analysis_path, preview_dir=preview_dir)
+
+
 def crop_person(frame: np.ndarray, bbox: tuple[float, float, float, float]) -> np.ndarray:
     height, width = frame.shape[:2]
     x1, y1, x2, y2 = bbox
@@ -1190,5 +1275,93 @@ def anonymize_video(
         cleanup_path(temp_video_path)
         cleanup_path(dreamidv_root)
 
+    progress(progress_callback, 1.0, "Export complete.")
+    return output_path
+
+
+def anonymize_image(
+    output_base_path: Path,
+    analysis_path: Path,
+    track_configs: dict[str, dict],
+    swap_model_path: str | Path | None = None,
+    swap_model_name: str = "inswapper_128",
+    device: str = "cpu",
+    max_face_yaw: float = 20.0,
+    max_face_pitch: float = 20.0,
+    progress_callback: ProgressCallback = None,
+    warning_callback: WarningCallback = None,
+) -> Path:
+    """Apply per-person anonymization to a still image."""
+    if swap_model_name == DREAMIDV_MODEL:
+        raise RuntimeError("DreamID-V Faster supports video only. Select another face swap model.")
+    analysis = load_analysis(analysis_path)
+    image_path = Path(analysis["video"]["path"])
+    frame = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
+    if frame is None:
+        raise RuntimeError(f"Could not open image: {image_path}")
+
+    face_app = None
+    swapper = None
+    source_faces: dict[str, object] = {}
+    detections = analysis["frames"][0]["detections"]
+    for index, detection in enumerate(detections):
+        config = track_configs.get(str(detection["track_id"]), {"mode": "none"})
+        mode = config.get("mode", "none")
+        if mode == "none":
+            continue
+        region = estimate_face_region(
+            detection["bbox"], detection.get("keypoints", []), frame.shape
+        )
+        if mode == "mosaic":
+            apply_mosaic(frame, region, int(config.get("mosaic_blocks", 14)))
+        elif mode == "blackout":
+            apply_blackout(frame, region)
+        elif mode == "face_swap":
+            face_asset = config.get("face_asset")
+            if not face_asset:
+                apply_blackout(frame, region)
+                continue
+            if face_app is None or swapper is None:
+                providers, _ = insightface_providers(device)
+                if device != "cpu" and providers[0] == "CPUExecutionProvider":
+                    emit_warning(
+                        warning_callback,
+                        f"Face swap fell back from {device} to CPU because a compatible ONNX Runtime provider was unavailable.",
+                    )
+                face_app, swapper = init_face_swapper(
+                    swap_model_path,
+                    swap_model_name=swap_model_name,
+                    device=device,
+                )
+            if face_asset not in source_faces:
+                source_faces[face_asset] = pick_source_face(face_app, Path(face_asset))
+            apply_face_swap(
+                frame,
+                detection["bbox"],
+                region,
+                face_app,
+                swapper,
+                source_faces[face_asset],
+                max_face_yaw,
+                max_face_pitch,
+                swap_model_name=swap_model_name,
+            )
+        progress(
+            progress_callback,
+            (index + 1) / max(1, len(detections)),
+            f"Applying anonymization... {index + 1}/{len(detections)}",
+        )
+
+    suffix = output_base_path.suffix.lower()
+    if suffix not in {".jpg", ".jpeg", ".png", ".webp"}:
+        suffix = ".png"
+    base = output_base_path.with_suffix("")
+    output_path = base.parent / f"{base.name}_anonymized{suffix}"
+    sequence = 2
+    while output_path.exists():
+        output_path = base.parent / f"{base.name}_anonymized{sequence}{suffix}"
+        sequence += 1
+    if not cv2.imwrite(str(output_path), frame):
+        raise RuntimeError(f"Could not save image: {output_path}")
     progress(progress_callback, 1.0, "Export complete.")
     return output_path

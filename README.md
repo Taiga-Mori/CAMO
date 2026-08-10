@@ -4,15 +4,18 @@ Conversation Anonymization and Masking Operator
 
 ## Overview
 
-CAMO is a Streamlit app for anonymizing conversation videos.
+CAMO is a Streamlit app for anonymizing conversation videos and still images.
 
-- Browse and select a local video
+- Upload or select a local video or image (`JPG`, `PNG`, or `WebP`)
 - Track people with an Ultralytics YOLO pose model
 - Automatically detect CPU/CUDA/MPS devices, show their current utilization, and choose the tracking device
 - Review unique tracked people and choose a masking mode per person
 - Interpolate every gap bounded by detections of the same track ID; render frames with no raw person detection fully black
 - Apply optional voice anonymization with a small random pitch shift
 - Save the processed video next to the original file
+
+Still images use the same per-person face swap, mosaic, and blackout controls.
+Frame interpolation, audio processing, and DreamID-V are video-only features.
 
 ## Supported Masking Modes
 

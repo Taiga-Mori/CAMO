@@ -14,7 +14,9 @@ from camo.dreamidv import (
 )
 
 from camo.pipeline import (
+    analyze_image,
     analyze_video,
+    anonymize_image,
     anonymize_video,
     cleanup_path,
     ensure_face_swap_model_available,
@@ -31,6 +33,7 @@ CACHE_DIR = ROOT_DIR / ".camo_cache"
 UPLOAD_DIR = CACHE_DIR / "uploads"
 FACE_DIR = ROOT_DIR / "faces"
 DEFAULT_MODEL = "yolo11n-pose.pt"
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 APP_ICON = Image.open(ASSET_DIR / "icon.png")
 MASK_OPTIONS = {
     "Do not process": "none",
@@ -57,6 +60,7 @@ def ensure_state() -> None:
     st.session_state.setdefault("uploaded_video_path", "")
     st.session_state.setdefault("export_warnings", [])
     st.session_state.setdefault("analysis_warnings", [])
+    st.session_state.setdefault("active_input_key", "")
 
 
 def clear_processing_cache() -> None:
@@ -69,6 +73,7 @@ def clear_processing_cache() -> None:
     st.session_state["analysis_path"] = ""
     st.session_state["uploaded_video_path"] = ""
     st.session_state["uploaded_video_name"] = ""
+    st.session_state["active_input_key"] = ""
     st.session_state["export_warnings"] = []
     st.session_state["analysis_warnings"] = []
 
@@ -79,6 +84,10 @@ def persist_uploaded_video(uploaded_file) -> Path:
     with target_path.open("wb") as handle:
         shutil.copyfileobj(uploaded_file, handle)
     return target_path
+
+
+def is_image_path(path: Path | str) -> bool:
+    return Path(path).suffix.lower() in IMAGE_EXTENSIONS
 
 
 def current_video_paths() -> tuple[Path | None, Path | None, Path | None]:
@@ -110,10 +119,10 @@ def main() -> None:
     st.image(APP_ICON, width=220, output_format="PNG")
 
     with st.sidebar:
-        st.subheader("Input Video")
+        st.subheader("Input Media")
         uploaded_video = st.file_uploader(
-            "Choose a video file",
-            type=["mp4", "mov", "m4v", "avi", "mkv"],
+            "Choose a video or image file",
+            type=["mp4", "mov", "m4v", "avi", "mkv", "jpg", "jpeg", "png", "webp"],
         )
         if uploaded_video is not None:
             try:
@@ -123,14 +132,14 @@ def main() -> None:
                 st.caption(f"Uploaded: {uploaded_video.name}")
             except Exception as exc:
                 st.session_state["last_error"] = (
-                    "Could not save the uploaded video."
+                    "Could not save the uploaded file."
                     f" {exc}"
                 )
 
         current_path = st.text_input(
-            "Original local video path",
+            "Original local media path",
             value=st.session_state["local_video_path"],
-            placeholder="/absolute/path/to/video.mp4",
+            placeholder="/absolute/path/to/video-or-image",
         )
         st.session_state["local_video_path"] = current_path.strip()
 
@@ -169,7 +178,16 @@ def main() -> None:
             dreamidv_steps = 16
             dreamidv_seed = 42
             dreamidv_offload = True
-        run_audio = st.checkbox("Anonymize audio", value=False)
+        selected_input_name = current_path.strip() or (
+            uploaded_video.name if uploaded_video is not None else ""
+        )
+        image_input_selected = bool(selected_input_name) and is_image_path(selected_input_name)
+        run_audio = st.checkbox(
+            "Anonymize audio",
+            value=False,
+            disabled=image_input_selected,
+            help="Audio processing is available for video input only.",
+        )
         st.subheader("Compute device")
         compute_devices = detect_compute_devices()
         device_by_value = {device.value: device for device in compute_devices}
@@ -261,10 +279,19 @@ def main() -> None:
 
     output_base_path, source_video_path, processing_video_path = current_video_paths()
     if processing_video_path is None or source_video_path is None or output_base_path is None or not processing_video_path.exists():
-        st.info("Upload a video or enter a local file path.")
+        st.info("Upload a video or image, or enter a local file path.")
         return
 
-    st.success(f"Target video: {source_video_path}")
+    input_key = str(processing_video_path.resolve())
+    if st.session_state["active_input_key"] != input_key:
+        st.session_state["analysis_path"] = ""
+        st.session_state["output_path"] = ""
+        st.session_state["analysis_warnings"] = []
+        st.session_state["export_warnings"] = []
+        st.session_state["active_input_key"] = input_key
+    image_mode = is_image_path(processing_video_path)
+
+    st.success(f"Target {'image' if image_mode else 'video'}: {source_video_path}")
     st.caption(f"Output directory: {output_base_path.parent}")
     if st.session_state["uploaded_video_name"] and not st.session_state["local_video_path"]:
         st.caption(
@@ -288,11 +315,7 @@ def main() -> None:
                 analysis_warnings.add(message)
 
             try:
-                analysis = analyze_video(
-                    video_path=processing_video_path,
-                    cache_dir=CACHE_DIR,
-                    model_name=model_name.strip() or DEFAULT_MODEL,
-                    tracking_settings=TrackingSettings(
+                settings = TrackingSettings(
                         conf=conf,
                         iou=iou,
                         imgsz=imgsz,
@@ -303,10 +326,25 @@ def main() -> None:
                         track_buffer=track_buffer,
                         match_thresh=match_thresh,
                         device=selected_device,
-                    ),
-                    progress_callback=report,
-                    warning_callback=report_analysis_warning,
                 )
+                if image_mode:
+                    analysis = analyze_image(
+                        image_path=processing_video_path,
+                        cache_dir=CACHE_DIR,
+                        model_name=model_name.strip() or DEFAULT_MODEL,
+                        tracking_settings=settings,
+                        progress_callback=report,
+                        warning_callback=report_analysis_warning,
+                    )
+                else:
+                    analysis = analyze_video(
+                        video_path=processing_video_path,
+                        cache_dir=CACHE_DIR,
+                        model_name=model_name.strip() or DEFAULT_MODEL,
+                        tracking_settings=settings,
+                        progress_callback=report,
+                        warning_callback=report_analysis_warning,
+                    )
                 st.session_state["analysis_path"] = str(analysis.analysis_path)
                 st.session_state["analysis_warnings"] = sorted(analysis_warnings)
                 progress.progress(1.0)
@@ -326,18 +364,22 @@ def main() -> None:
     analysis = load_analysis(Path(analysis_path_str))
     with info_col:
         st.subheader("Analysis Summary")
-        st.write(f"Frames: {analysis['video']['total_frames']}")
-        st.write(f"FPS: {analysis['video']['fps']:.2f}")
-        st.write(f"Tracked people: {len(analysis['tracks'])}")
-        st.write(
-            f"Interpolated detections: {analysis['video'].get('interpolated_detections', 0)}"
-        )
-        blackout_frames = sum(
-            1
-            for frame in analysis["frames"]
-            if frame.get("raw_detection_count", len(frame["detections"])) == 0
-        )
-        st.write(f"Full-black safety frames: {blackout_frames}")
+        if image_mode:
+            st.write(f"Size: {analysis['video']['width']} × {analysis['video']['height']}")
+            st.write(f"Detected people: {len(analysis['tracks'])}")
+        else:
+            st.write(f"Frames: {analysis['video']['total_frames']}")
+            st.write(f"FPS: {analysis['video']['fps']:.2f}")
+            st.write(f"Tracked people: {len(analysis['tracks'])}")
+            st.write(
+                f"Interpolated detections: {analysis['video'].get('interpolated_detections', 0)}"
+            )
+            blackout_frames = sum(
+                1
+                for frame in analysis["frames"]
+                if frame.get("raw_detection_count", len(frame["detections"])) == 0
+            )
+            st.write(f"Full-black safety frames: {blackout_frames}")
 
     swap_assets = list_swap_face_assets(FACE_DIR)
     st.subheader("2. Configure anonymization per person")
@@ -351,10 +393,13 @@ def main() -> None:
         with grid[index % 3]:
             thumb_path = Path(track["thumbnail_path"])
             if thumb_path.exists():
-                st.image(str(thumb_path), caption=f"Track {track['track_id']}")
+                st.image(
+                    str(thumb_path),
+                    caption=f"{'Person' if image_mode else 'Track'} {track['track_id']}",
+                )
 
             mode_label = st.selectbox(
-                f"Track {track['track_id']}",
+                f"{'Person' if image_mode else 'Track'} {track['track_id']}",
                 options=list(MASK_OPTIONS.keys()),
                 key=f"mask_mode_{track['track_id']}",
             )
@@ -386,7 +431,11 @@ def main() -> None:
             track_configs[str(track["track_id"])] = config
 
     st.subheader("3. Export")
-    if st.button("Export anonymized video", type="primary", use_container_width=True):
+    if st.button(
+        f"Export anonymized {'image' if image_mode else 'video'}",
+        type="primary",
+        use_container_width=True,
+    ):
         progress = st.progress(0.0)
         status = st.empty()
         export_warnings: set[str] = set()
@@ -400,21 +449,35 @@ def main() -> None:
             export_warnings.add(message)
 
         try:
-            output_path = anonymize_video(
-                source_video_path=source_video_path,
-                output_base_path=output_base_path,
-                analysis_path=Path(analysis_path_str),
-                track_configs=track_configs,
-                process_audio=run_audio,
-                swap_model_path=swap_model_path.strip() or None,
-                swap_model_name=swap_model_name,
-                device=selected_device,
-                max_face_yaw=float(max_face_yaw),
-                max_face_pitch=float(max_face_pitch),
-                progress_callback=report,
-                warning_callback=report_warning,
-                dreamidv_settings=dreamidv_settings,
-            )
+            if image_mode:
+                output_path = anonymize_image(
+                    output_base_path=output_base_path,
+                    analysis_path=Path(analysis_path_str),
+                    track_configs=track_configs,
+                    swap_model_path=swap_model_path.strip() or None,
+                    swap_model_name=swap_model_name,
+                    device=selected_device,
+                    max_face_yaw=float(max_face_yaw),
+                    max_face_pitch=float(max_face_pitch),
+                    progress_callback=report,
+                    warning_callback=report_warning,
+                )
+            else:
+                output_path = anonymize_video(
+                    source_video_path=source_video_path,
+                    output_base_path=output_base_path,
+                    analysis_path=Path(analysis_path_str),
+                    track_configs=track_configs,
+                    process_audio=run_audio,
+                    swap_model_path=swap_model_path.strip() or None,
+                    swap_model_name=swap_model_name,
+                    device=selected_device,
+                    max_face_yaw=float(max_face_yaw),
+                    max_face_pitch=float(max_face_pitch),
+                    progress_callback=report,
+                    warning_callback=report_warning,
+                    dreamidv_settings=dreamidv_settings,
+                )
             st.session_state["output_path"] = str(output_path)
             st.session_state["export_warnings"] = sorted(export_warnings)
             progress.progress(1.0)
@@ -428,7 +491,10 @@ def main() -> None:
         st.success(f"Output file: {st.session_state['output_path']}")
         output_path = Path(st.session_state["output_path"])
         if output_path.exists():
-            st.video(str(output_path))
+            if image_mode:
+                st.image(str(output_path))
+            else:
+                st.video(str(output_path))
         review_col, finalize_col = st.columns(2)
         with review_col:
             st.info("If you want to adjust masking, face assets, mosaic granularity, or swap angle thresholds, change the settings above and export again. Tracking results are reused from cache.")
