@@ -208,6 +208,9 @@ __marimo__/
 
 # CAMO
 .camo_cache/
+.dreamidv_work/
+._*
+.fuse_hidden*
 .DS_Store
 venv-DreamID-V/
 .tmp-pip/
