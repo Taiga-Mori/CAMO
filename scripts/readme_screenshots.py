@@ -20,7 +20,7 @@ OUT = ROOT / "docs" / "media"
 SAMPLE = ROOT / "sample" / "interview.mp4"
 FACE = "ea_f40_round.jpg"
 FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
-FONT_INDEX = {"en": 0, "ja": 0, "es": 0, "zh": 2}  # ttc の中の字形（0 は日本語、2 は簡体字）
+FONT_INDEX = {"en": 0, "ja": 0, "es": 0, "zh": 2, "ko": 1}  # ttc の中の字形（0 は日本語、1 は韓国語、2 は簡体字）
 AMBER, DARK, LIGHT = (249, 185, 49), (27, 28, 35), (241, 232, 216)
 BAND = 56  # 画像の上に足す見出しの帯の高さ
 
@@ -58,6 +58,17 @@ TEXT = {
         "efps": "输出帧率；中间的帧会被插值", "audio": "保留音频、匿名化声音",
         "line": "把画面转为线稿", "detail": "线稿的类型（Canny、TEED、Informative Drawings）", "export": "输出匿名化后的视频",
         "result": "预览并下载结果",
+    },
+    "ko": {
+        "titles": ["동영상이나 이미지 열기", "인물 분석", "인물별 익명화 방법 고르기", "익명화"],
+        "open": "파일 열기(페이지에 끌어다 놓아도 됨)", "path": "CAMO를 실행 중인 컴퓨터의 경로로도 열 수 있음",
+        "range": "분석할 범위(‘현재 위치’로 재생 위치 입력)", "fps": "분석 FPS. 얼굴도 이 간격으로 검출",
+        "analyze": "화면의 모든 인물을 찾아 추적", "cards": "추적한 인물마다 한 장의 카드",
+        "mode": "얼굴 교체, 모자이크, 검게 가리기, 처리 안 함", "face": "넣을 얼굴 고르기",
+        "all": "모든 인물을 한꺼번에 설정",
+        "efps": "출력 FPS. 사이 프레임은 보간", "audio": "음성 남기기, 목소리 익명화",
+        "line": "프레임을 선화로 만들기", "detail": "선화의 종류(Canny, TEED, Informative Drawings)", "export": "익명화한 동영상 저장",
+        "result": "결과를 확인하고 내려받기",
     },
     "es": {
         "titles": ["Abre un vídeo o una imagen", "Analiza a las personas", "Elige cómo anonimizar a cada persona", "Anonimiza"],
