@@ -1,8 +1,8 @@
 # Publish a release when a version tag such as v0.1.0 is pushed:
 #   1. build the wheel and source distribution and check them,
 #   2. publish them to PyPI with Trusted Publishing (no stored password or token),
-#   3. build the desktop apps for macOS and Windows (desktop.yml),
-#   4. create the GitHub release with the Python packages and the app zips attached.
+#   3. create the GitHub release with the Python packages attached.
+# デスクトップアプリの作成（desktop.yml）は今はリリースに含めない。手動でだけ実行できる。
 #
 # One-time PyPI setup (Your projects → Publishing → Add a new pending publisher):
 #   project camoface, owner Taiga-Mori, repository CAMO,
@@ -57,18 +57,9 @@ jobs:
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
 
-  desktop:
-    name: Desktop apps
-    uses: ./.github/workflows/desktop.yml
-    permissions:
-      contents: read
-
   github-release:
     name: Create the GitHub release
-    needs: [publish, desktop]
-    # Release even if an app build failed (for example no macOS runner was available):
-    # whatever was built is attached, and a missing app can be added to the release later.
-    if: always() && needs.publish.result == 'success'
+    needs: publish
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -78,12 +69,6 @@ jobs:
         with:
           name: dist
           path: dist/
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          pattern: CAMO-*
-          path: dist/
-          merge-multiple: true
       - name: Create the release, or attach the files to one made on GitHub
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,19 +1,11 @@
 # Build the CAMO desktop app for macOS (Apple Silicon) and Windows, check it with
 # `--self-test` (imports, torchvision ops, ONNX Runtime, FFmpeg, web files) and keep the zips as artifacts.
-# The release workflow calls this and attaches the zips to the GitHub release; pushes that
-# touch the app also build it, so packaging problems show up before a release.
+# 今はリリースにも push にも組み込んでいない。Actions の画面から手動でだけ実行できる。
 name: Desktop apps
 
 on:
   workflow_call:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "packaging/**"
-      - "camoface/**"
-      - "pyproject.toml"
-      - ".github/workflows/desktop.yml"
 
 jobs:
   build:

@@ -48,13 +48,6 @@ camo
 
 ### 桌面应用
 
-适用于 macOS（Apple 芯片）和 Windows 的应用附在每个 [GitHub release](https://github.com/Taiga-Mori/CAMO/releases) 中：下载 zip，解压后打开 CAMO。
-
-**首次启动时的警告。** 应用没有使用 Apple 或 Microsoft 的开发者证书签名，因此首次打开下载的副本时系统会发出警告：
-
-- **macOS** 会提示 Apple 无法验证 CAMO。关闭提示后，打开 **系统设置 → 隐私与安全性**，滚动到关于 CAMO 的提示，点击 **仍要打开**。
-- **Windows** 会显示“Windows 已保护你的电脑”。点击 **更多信息 → 仍要运行**。开启了智能应用控制的 Windows 11 会直接阻止未签名的应用。
-
 `python -m pip install "camoface[desktop]"` 会添加 `camo-app`，它在独立窗口而不是浏览器中打开 CAMO；关闭窗口即退出 CAMO。
 
 要构建包含 Python 和所有依赖的独立应用，请在目标系统上于源码目录中运行 `python -m pip install ".[desktop]" pyinstaller` 和 `pyinstaller packaging/CAMO.spec`：macOS 生成 `dist/CAMO.app`，Windows 生成 `dist/CAMO/CAMO.exe`。
@@ -113,4 +106,29 @@ python -m pip install -e .
 python app.py
 ```
 
-`python app.py` 将数据保存在 `.work/` 中，并且不会打开浏览器。推送 `v0.1.0` 这样的版本标签后，会构建软件包、发布到 PyPI，并把桌面应用附加到 GitHub release（`.github/workflows/release.yml`）。
+`python app.py` 将数据保存在 `.work/` 中，并且不会打开浏览器。推送 `v0.1.0` 这样的版本标签后，会构建软件包、发布到 PyPI，并创建 GitHub release（`.github/workflows/release.yml`）。
+
+## 致谢
+
+CAMO 基于以下项目和模型构建，感谢它们的作者。
+
+- Ultralytics YOLO
+  - https://docs.ultralytics.com/
+- ByteTrack
+  - https://github.com/FoundationVision/ByteTrack
+- BoT-SORT
+  - https://github.com/NirAharon/BoT-SORT
+- InsightFace (SCRFD, ArcFace, InSwapper)
+  - https://github.com/deepinsight/insightface
+- FaceFusion (HyperSwap)
+  - https://github.com/facefusion/facefusion
+- Qwen-Image
+  - https://github.com/QwenLM/Qwen-Image
+- ONNX Runtime
+  - https://onnxruntime.ai/
+- OpenCV
+  - https://github.com/opencv/opencv
+- FFmpeg
+  - https://ffmpeg.org/
+- pywebview
+  - https://pywebview.flowrl.com/

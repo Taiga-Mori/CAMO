@@ -48,13 +48,6 @@ FFmpeg is used from your PATH when installed, otherwise the copy bundled with `i
 
 ### Desktop app
 
-Ready-made apps for macOS (Apple Silicon) and Windows are attached to each [GitHub release](https://github.com/Taiga-Mori/CAMO/releases): download the zip, unpack it and open CAMO.
-
-**Warning on first launch.** The apps are not signed with an Apple or Microsoft developer certificate, so your system warns you the first time you open a downloaded copy:
-
-- **macOS** says that Apple cannot verify CAMO. Close the message, then open **System Settings → Privacy & Security**, scroll to the note about CAMO and click **Open Anyway**.
-- **Windows** shows “Windows protected your PC”. Click **More info → Run anyway**. Windows 11 with Smart App Control on blocks unsigned apps without offering to run them.
-
 `python -m pip install "camoface[desktop]"` adds `camo-app`, which opens CAMO in its own window instead of the browser; closing the window stops CAMO.
 
 To build a standalone app that includes Python and all dependencies, run `python -m pip install ".[desktop]" pyinstaller` and `pyinstaller packaging/CAMO.spec` from a source checkout on the target system: macOS produces `dist/CAMO.app`, Windows `dist/CAMO/CAMO.exe`.
@@ -113,4 +106,29 @@ python -m pip install -e .
 python app.py
 ```
 
-`python app.py` keeps its data in `.work/` and does not open a browser. Pushing a version tag such as `v0.1.0` builds the packages, publishes them to PyPI and attaches the desktop apps to a GitHub release (`.github/workflows/release.yml`).
+`python app.py` keeps its data in `.work/` and does not open a browser. Pushing a version tag such as `v0.1.0` builds the packages, publishes them to PyPI and creates a GitHub release (`.github/workflows/release.yml`).
+
+## Acknowledgements
+
+CAMO is built on the following projects and models. We thank their authors.
+
+- Ultralytics YOLO
+  - https://docs.ultralytics.com/
+- ByteTrack
+  - https://github.com/FoundationVision/ByteTrack
+- BoT-SORT
+  - https://github.com/NirAharon/BoT-SORT
+- InsightFace (SCRFD, ArcFace, InSwapper)
+  - https://github.com/deepinsight/insightface
+- FaceFusion (HyperSwap)
+  - https://github.com/facefusion/facefusion
+- Qwen-Image
+  - https://github.com/QwenLM/Qwen-Image
+- ONNX Runtime
+  - https://onnxruntime.ai/
+- OpenCV
+  - https://github.com/opencv/opencv
+- FFmpeg
+  - https://ffmpeg.org/
+- pywebview
+  - https://pywebview.flowrl.com/

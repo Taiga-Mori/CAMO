@@ -48,13 +48,6 @@ Se usa el FFmpeg del PATH si está instalado; si no, la copia incluida en `image
 
 ### Aplicación de escritorio
 
-En cada [versión de GitHub](https://github.com/Taiga-Mori/CAMO/releases) se adjuntan aplicaciones listas para macOS (Apple silicon) y Windows: descarga el zip, descomprímelo y abre CAMO.
-
-**Aviso en el primer inicio.** Las aplicaciones no están firmadas con un certificado de desarrollador de Apple o Microsoft, así que el sistema muestra un aviso la primera vez que abres una copia descargada:
-
-- **macOS** indica que Apple no puede verificar CAMO. Cierra el mensaje, abre **Ajustes del Sistema → Privacidad y seguridad**, desplázate hasta la nota sobre CAMO y pulsa **Abrir igualmente**.
-- **Windows** muestra «Windows protegió su PC». Pulsa **Más información → Ejecutar de todas formas**. Windows 11 con el Control inteligente de aplicaciones activado bloquea las aplicaciones sin firmar sin ofrecer ejecutarlas.
-
 `python -m pip install "camoface[desktop]"` añade `camo-app`, que abre CAMO en su propia ventana en lugar del navegador; al cerrar la ventana se detiene CAMO.
 
 Para crear una aplicación independiente que incluya Python y todas las dependencias, ejecuta `python -m pip install ".[desktop]" pyinstaller` y `pyinstaller packaging/CAMO.spec` desde una copia del código fuente en el sistema de destino: en macOS se obtiene `dist/CAMO.app` y en Windows `dist/CAMO/CAMO.exe`.
@@ -113,4 +106,29 @@ python -m pip install -e .
 python app.py
 ```
 
-`python app.py` guarda sus datos en `.work/` y no abre el navegador. Al subir una etiqueta de versión como `v0.1.0` se crean los paquetes, se publican en PyPI y se adjuntan las aplicaciones de escritorio a una versión de GitHub (`.github/workflows/release.yml`).
+`python app.py` guarda sus datos en `.work/` y no abre el navegador. Al subir una etiqueta de versión como `v0.1.0` se crean los paquetes, se publican en PyPI y se crea una versión de GitHub (`.github/workflows/release.yml`).
+
+## Agradecimientos
+
+CAMO se basa en los siguientes proyectos y modelos. Agradecemos a sus autores.
+
+- Ultralytics YOLO
+  - https://docs.ultralytics.com/
+- ByteTrack
+  - https://github.com/FoundationVision/ByteTrack
+- BoT-SORT
+  - https://github.com/NirAharon/BoT-SORT
+- InsightFace (SCRFD, ArcFace, InSwapper)
+  - https://github.com/deepinsight/insightface
+- FaceFusion (HyperSwap)
+  - https://github.com/facefusion/facefusion
+- Qwen-Image
+  - https://github.com/QwenLM/Qwen-Image
+- ONNX Runtime
+  - https://onnxruntime.ai/
+- OpenCV
+  - https://github.com/opencv/opencv
+- FFmpeg
+  - https://ffmpeg.org/
+- pywebview
+  - https://pywebview.flowrl.com/
