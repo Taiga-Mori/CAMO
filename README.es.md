@@ -1,0 +1,116 @@
+# CAMO
+
+**C**onversation **A**nonymization and **M**asking **O**perator
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/icon.png" width="220" alt="CAMO">
+</p>
+
+## Idiomas
+
+- [English](https://github.com/Taiga-Mori/CAMO/blob/main/README.md)
+- [日本語](https://github.com/Taiga-Mori/CAMO/blob/main/README.ja.md)
+- [简体中文](https://github.com/Taiga-Mori/CAMO/blob/main/README.zh.md)
+- [Español](https://github.com/Taiga-Mori/CAMO/blob/main/README.es.md)
+
+## Descripción
+
+CAMO es una herramienta local que se usa en el navegador para anonimizar a las personas que aparecen en vídeos de conversaciones y en imágenes fijas. Sigue a cada persona y, para cada una, puedes elegir cambiar su cara por una generada, pixelarla, taparla en negro o dejarla como está. También puede convertir todo el fotograma en un dibujo de líneas. Todo se ejecuta en tu propio ordenador, con una GPU de NVIDIA, Apple silicon o la CPU. La interfaz está disponible en inglés, japonés, chino simplificado, coreano y español.
+
+## Ejemplos
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_original.gif" alt="Original" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap.gif" alt="Cambio de cara" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="Mosaico" width="31%" />
+  <br>
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="Tapado en negro" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_drawing.gif" alt="Dibujo de líneas" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap_line.gif" alt="Cambio de cara y dibujo de líneas" width="31%" />
+</p>
+
+Arriba: original, cambio de cara, mosaico. Abajo: tapado en negro, dibujo de líneas, cambio de cara con dibujo de líneas. La entrada es [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4), un vídeo generado con IA de una persona que no existe.
+
+## Inicio rápido
+
+Instala Python 3.10 o posterior y, después, instala e inicia CAMO:
+
+```bash
+python -m pip install camoface
+camo
+```
+
+Para instalar el código más reciente de GitHub, usa `python -m pip install "git+https://github.com/Taiga-Mori/CAMO.git"`.
+
+`camo` inicia el servidor local y abre [http://127.0.0.1:8766](http://127.0.0.1:8766) en el navegador (`--no-browser` para no abrirlo, `--port` para cambiar el puerto). Si CAMO se ejecuta en otra máquina, usa el reenvío de puertos de SSH. La interfaz puede leer archivos locales, así que permite el acceso solo a usuarios de confianza.
+
+Se usa el FFmpeg del PATH si está instalado; si no, la copia incluida en `imageio-ffmpeg`. Los modelos y las caras de referencia se descargan la primera vez que se necesitan. Los modelos, los archivos subidos y sus resultados, las cachés y tus propias imágenes de caras se guardan en una carpeta de datos por usuario (macOS: `~/Library/Application Support/CAMO`, Windows: `%LOCALAPPDATA%\CAMO`, Linux: `~/.local/share/camo`); cámbiala con `--data-dir` o `CAMO_HOME`. Añade más carpetas de caras con `--faces DIR` (se puede repetir) o `CAMO_FACES`, y tus propios pesos de pose con `--model`.
+
+### Aplicación de escritorio
+
+En cada [versión de GitHub](https://github.com/Taiga-Mori/CAMO/releases) se adjuntan aplicaciones listas para macOS (Apple silicon) y Windows: descarga el zip, descomprímelo y abre CAMO.
+
+**Aviso en el primer inicio.** Las aplicaciones no están firmadas con un certificado de desarrollador de Apple o Microsoft, así que el sistema muestra un aviso la primera vez que abres una copia descargada:
+
+- **macOS** indica que Apple no puede verificar CAMO. Cierra el mensaje, abre **Ajustes del Sistema → Privacidad y seguridad**, desplázate hasta la nota sobre CAMO y pulsa **Abrir igualmente**.
+- **Windows** muestra «Windows protegió su PC». Pulsa **Más información → Ejecutar de todas formas**. Windows 11 con el Control inteligente de aplicaciones activado bloquea las aplicaciones sin firmar sin ofrecer ejecutarlas.
+
+`python -m pip install "camoface[desktop]"` añade `camo-app`, que abre CAMO en su propia ventana en lugar del navegador; al cerrar la ventana se detiene CAMO.
+
+Para crear una aplicación independiente que incluya Python y todas las dependencias, ejecuta `python -m pip install ".[desktop]" pyinstaller` y `pyinstaller packaging/CAMO.spec` desde una copia del código fuente en el sistema de destino: en macOS se obtiene `dist/CAMO.app` y en Windows `dist/CAMO/CAMO.exe`.
+
+## Flujo de trabajo
+
+1. **Vídeo o imagen**: abre un archivo, suéltalo en la página o escribe una ruta de la máquina donde se ejecuta CAMO. Un archivo abierto por ruta se anonimiza junto al original (`name_anonymized.mp4`); un archivo subido se guarda en la carpeta de datos y el resultado se puede descargar.
+2. **Análisis**: elige el intervalo de tiempo y los FPS del análisis (10 fps por defecto) y analiza. El seguimiento de pose de YOLO26 sigue a cada persona y las caras se detectan en los mismos fotogramas. Los huecos entre detecciones de la misma persona se rellenan, y los fotogramas en los que no se detecta a nadie se tapan por completo en negro.
+3. **Personas**: elige **Cambio de cara**, **Mosaico**, **Tapar en negro** o **No procesar** para cada persona. Para el cambio de cara, elige la cara que se pondrá; el selector filtra las caras generadas por ascendencia, género, edad y forma de la cara, y **Añadir imagen de cara** añade las tuyas.
+4. **Anonimizar**: elige los FPS de salida (10 fps por defecto, o los del original si son menos), si se conserva el audio y si se anonimiza la voz (cambio de tono), y, si quieres, convierte todo el fotograma en un dibujo de líneas (líneas negras sobre blanco; el detalle y el grosor son ajustables). CAMO escribe un MP4 H.264 del intervalo analizado, o la imagen anonimizada. Los fotogramas entre fotogramas analizados se interpolan, y en la salida solo se usan fotogramas anonimizados. Cambia los ajustes y vuelve a anonimizar cuantas veces quieras; el análisis se reutiliza.
+
+El cambio de cara es prudente: una cara que debe cambiarse se tapa en negro en cualquier fotograma en el que no se encuentre. Los límites opcionales de giro horizontal y vertical (sin límite por defecto) también tapan las caras demasiado giradas.
+
+## Modelos y velocidad
+
+| Etapa | Modelo | Notas |
+|---|---|---|
+| Seguimiento de personas | YOLO26 pose (n, s, m, l, x) con ByteTrack o BoT-SORT | Nano por defecto |
+| Detección de caras | SCRFD-10G con cinco puntos clave | una vez por fotograma analizado sobre todo el fotograma; las caras se asignan a las personas por los puntos clave de la cabeza |
+| Identidad | ArcFace w600k_r50 | una vez por imagen de cara |
+| Cambio de cara | HyperSwap 1a/1b/1c 256 (1a por defecto), InSwapper 128 | |
+
+La orientación de la cabeza para los límites de ángulo opcionales se calcula a partir de los cinco puntos clave del detector, así que no se ejecuta ningún modelo de landmarks por fotograma. En GPU de NVIDIA, los modelos de caras se ejecutan con el proveedor CUDA de ONNX Runtime (unos 6 ms para la detección y 8 ms por cara cambiada en una RTX A6000; unos 1,5 GB de memoria de GPU en total). En Apple silicon se ejecutan con Core ML y el seguimiento se ejecuta en la GPU (MPS). Sin GPU, el cambio de cara tarda alrededor de un segundo por fotograma (medido con dos personas a 1152×648).
+
+## Imágenes de caras
+
+CAMO ofrece 864 caras de referencia ficticias para el cambio de cara, generadas con Qwen-Image-2.1 a partir de una única plantilla de prompt (ficticias, no identificables, de frente, estilo foto de pasaporte). Se descargan en el primer inicio (unos 37 MB, JPEG de 512 px) en la carpeta de datos, con nombres `{ascendencia}_{género}{edad}_{forma}.jpg` (por ejemplo `ea_f05_oval.jpg`):
+
+- ascendencia: `ea` Asia oriental, `sea` Sudeste Asiático, `sa` Asia meridional, `mena` Oriente Medio o Norte de África, `ssa` África subsahariana, `eu` Europa, `latam` Latinoamérica (ascendencia mixta indígena americana y europea), `pi` islas del Pacífico o pueblos indígenas de Oceanía
+- género: `m`, `f`; edad: `05`, `10`, `15`, `20`, `30`, `40`, `50`, `60`, `70`
+- forma de la cara: `oval`, `round`, `square`, `oblong`, `heart`, `diamond`
+
+También se ofrece cualquier otra imagen de una carpeta de caras.
+
+## Licencias
+
+El código de CAMO se distribuye bajo la GNU Affero General Public License v3.0 o posterior ([LICENSE](https://github.com/Taiga-Mori/CAMO/blob/main/LICENSE)) y se basa en Ultralytics, que es AGPL-3.0. CAMO no incluye pesos de modelos: cada modelo se descarga de su editor la primera vez que se usa, bajo la licencia de ese editor. **Los modelos de InsightFace y FaceFusion son solo para investigación no comercial, y el análisis ejecuta el detector de caras SCRFD en cada fotograma analizado, así que CAMO en su conjunto es para investigación no comercial.**
+
+| Modelo | Uso | Licencia |
+|---|---|---|
+| Ultralytics YOLO26 pose | seguimiento de personas | AGPL-3.0 (Ultralytics Enterprise License para uso comercial) |
+| InsightFace SCRFD-10G | detección de caras | solo investigación no comercial |
+| InsightFace ArcFace w600k_r50 | identidad (cambio de cara) | solo investigación no comercial |
+| FaceFusion HyperSwap 1a/1b/1c | cambio de cara | ResearchRAIL |
+| InsightFace InSwapper 128 | cambio de cara | solo investigación no comercial |
+| Qwen-Image-2.1 | generación de las caras de referencia | Qwen Research License (investigación y evaluación no comerciales) |
+
+Las caras de referencia se generaron con Qwen-Image-2.1 y se ofrecen solo para investigación. Comprueba que tu uso está cubierto por estas licencias.
+
+## Desarrollo
+
+Instala la copia del código en modo editable y ejecuta CAMO desde ella:
+
+```bash
+python -m pip install -e .
+python app.py
+```
+
+`python app.py` guarda sus datos en `.work/` y no abre el navegador. Al subir una etiqueta de versión como `v0.1.0` se crean los paquetes, se publican en PyPI y se adjuntan las aplicaciones de escritorio a una versión de GitHub (`.github/workflows/release.yml`).

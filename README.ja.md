@@ -1,0 +1,116 @@
+# CAMO
+
+**C**onversation **A**nonymization and **M**asking **O**perator
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/icon.png" width="220" alt="CAMO">
+</p>
+
+## 言語
+
+- [English](https://github.com/Taiga-Mori/CAMO/blob/main/README.md)
+- [日本語](https://github.com/Taiga-Mori/CAMO/blob/main/README.ja.md)
+- [简体中文](https://github.com/Taiga-Mori/CAMO/blob/main/README.zh.md)
+- [Español](https://github.com/Taiga-Mori/CAMO/blob/main/README.es.md)
+
+## 概要
+
+CAMO は、会話の動画や静止画に映る人を匿名化する、ブラウザで使うローカルのツールです。映っている人を全員追跡し、一人ずつ「生成した顔への入れ替え」「モザイク」「黒塗り」「処理しない」を選べます。画面全体を線画にすることもできます。処理はすべて自分のコンピューター上で行い、NVIDIA の GPU、Apple シリコン、CPU のどれでも動きます。画面は英語・日本語・簡体字中国語・韓国語・スペイン語に対応しています。
+
+## 出力例
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_original.gif" alt="元の動画" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap.gif" alt="顔の入れ替え" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="モザイク" width="31%" />
+  <br>
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="黒塗り" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_drawing.gif" alt="線画" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap_line.gif" alt="顔の入れ替えと線画" width="31%" />
+</p>
+
+上段：元の動画、顔の入れ替え、モザイク。下段：黒塗り、線画、顔の入れ替え＋線画。入力は [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4) で、実在しない人物を AI で生成した動画です。
+
+## はじめかた
+
+Python 3.10 以上を入れてから、CAMO をインストールして起動します。
+
+```bash
+python -m pip install camoface
+camo
+```
+
+GitHub の最新のコードを入れる場合は `python -m pip install "git+https://github.com/Taiga-Mori/CAMO.git"` を使います。
+
+`camo` はローカルのサーバーを起動し、ブラウザで [http://127.0.0.1:8766](http://127.0.0.1:8766) を開きます（開かない場合は `--no-browser`、ポートを変えるには `--port`）。別のマシンで動かすときは SSH のポート転送を使ってください。画面からそのマシンのファイルを読めるので、信頼できる人だけが使えるようにしてください。
+
+FFmpeg は PATH にあればそれを使い、なければ `imageio-ffmpeg` に同梱のものを使います。モデルと参照顔は初回に使うときにダウンロードされます。モデル、アップロードしたファイルとその結果、キャッシュ、自分で追加した顔画像は、ユーザーごとのデータフォルダ（macOS：`~/Library/Application Support/CAMO`、Windows：`%LOCALAPPDATA%\CAMO`、Linux：`~/.local/share/camo`）に保存されます。場所は `--data-dir` か `CAMO_HOME` で変えられます。顔画像のフォルダは `--faces DIR`（複数指定可）か `CAMO_FACES` で追加でき、自分の姿勢推定の重みは `--model` で使えます。
+
+### デスクトップアプリ
+
+macOS（Apple シリコン）と Windows 用のアプリを [GitHub のリリース](https://github.com/Taiga-Mori/CAMO/releases) に添付しています。zip をダウンロードして展開し、CAMO を開いてください。
+
+**初回起動時の警告について。** アプリは Apple や Microsoft の開発者証明書で署名していないため、ダウンロードしたものを初めて開くと警告が出ます。
+
+- **macOS** では「Apple は CAMO を検証できません」と表示されます。メッセージを閉じてから **システム設定 → プライバシーとセキュリティ** を開き、CAMO についての表示までスクロールして **このまま開く** を押してください。
+- **Windows** では「Windows によって PC が保護されました」と表示されます。**詳細情報 → 実行** を押してください。スマート アプリ コントロールが有効な Windows 11 では、署名のないアプリは実行できません。
+
+`python -m pip install "camoface[desktop]"` で `camo-app` が入ります。ブラウザではなく専用のウィンドウで CAMO を開き、ウィンドウを閉じると CAMO も終了します。
+
+Python と依存ライブラリを含めた単体のアプリを作るには、ソースを取得したフォルダで、動かしたい OS 上で `python -m pip install ".[desktop]" pyinstaller` と `pyinstaller packaging/CAMO.spec` を実行します。macOS では `dist/CAMO.app`、Windows では `dist/CAMO/CAMO.exe` ができます。
+
+## 使いかた
+
+1. **動画または画像**：ファイルを開くか、ページにドロップするか、CAMO を動かしているマシン上のパスを入力します。パスで開いたファイルは元のファイルの隣に匿名化されたもの（`name_anonymized.mp4`）が書き出されます。アップロードしたファイルはデータフォルダに保存され、結果をダウンロードできます。
+2. **解析**：時間の範囲と解析の FPS（既定は 10 fps）を選んで解析します。YOLO26 の姿勢推定で一人ずつ追跡し、同じフレームで顔も検出します。同じ人の検出の抜けは補い、誰も検出されないフレームは全体を黒くします。
+3. **人物**：一人ずつ **顔の入れ替え**・**モザイク**・**黒塗り**・**処理しない** を選びます。顔の入れ替えでは入れる顔を選びます。顔の一覧はルーツ・性別・年齢・顔の形で絞り込め、**顔画像を追加** で自分の画像も使えます。
+4. **匿名化**：出力の FPS（既定は 10 fps、元の動画がそれより低ければその値）、音声を残すか、声を匿名化するか（ピッチを変える）を選び、必要なら画面全体を線画にします（白地に黒い線。細かさと線の太さを調整できます）。CAMO は解析した範囲を H.264 の MP4 に、画像なら匿名化した画像に書き出します。解析したフレームの間のフレームは補間し、出力には匿名化したフレームだけを使います。設定を変えて何度でも匿名化し直せます。解析結果はそのまま使い回します。
+
+顔の入れ替えは安全側に倒しています。入れ替えるはずの顔が見つからないフレームでは、その顔を黒塗りにします。顔の向き（左右・上下）の上限を設定すると（既定はなし）、大きく横や上下を向いた顔も黒塗りにします。
+
+## モデルと速度
+
+| 処理 | モデル | 補足 |
+|---|---|---|
+| 人物の追跡 | YOLO26 pose（n, s, m, l, x）と ByteTrack または BoT-SORT | 既定は Nano |
+| 顔検出 | SCRFD-10G（5点のキーポイント付き） | 解析する各フレームで画面全体に1回。顔は頭のキーポイントで人物に割り当てます |
+| 本人性の特徴 | ArcFace w600k_r50 | 顔画像ごとに1回 |
+| 顔の入れ替え | HyperSwap 1a/1b/1c 256（既定は 1a）、InSwapper 128 | |
+
+顔の向きの上限に使う頭の向きは、検出器の5点のキーポイントから求めるので、フレームごとにランドマークのモデルを動かすことはありません。NVIDIA の GPU では顔のモデルを ONNX Runtime の CUDA で動かします（RTX A6000 で検出が約 6 ms、入れ替えが1人あたり約 8 ms。GPU メモリは合計約 1.5 GB）。Apple シリコンでは Core ML で動かし、追跡は GPU（MPS）で動かします。GPU がない場合、顔の入れ替えありで1フレームあたり約1秒かかります（1152×648 で2人の場合）。
+
+## 顔画像
+
+CAMO は顔の入れ替え用に、実在しない参照顔を864枚用意しています。Qwen-Image-2.1 で、ひとつのプロンプトのひな形（実在しない・特定できない・正面・証明写真風）から生成しました。初回起動時にデータフォルダへダウンロードされ（約 37 MB、512 px の JPEG）、`{ルーツ}_{性別}{年齢}_{顔の形}.jpg`（例：`ea_f05_oval.jpg`）という名前になっています。
+
+- ルーツ：`ea` 東アジア、`sea` 東南アジア、`sa` 南アジア、`mena` 中東・北アフリカ、`ssa` サハラ以南のアフリカ、`eu` ヨーロッパ、`latam` ラテンアメリカ（アメリカ先住民とヨーロッパの混血）、`pi` 太平洋諸島・オセアニア先住民
+- 性別：`m`、`f`。年齢：`05`、`10`、`15`、`20`、`30`、`40`、`50`、`60`、`70`
+- 顔の形：`oval`、`round`、`square`、`oblong`、`heart`、`diamond`
+
+顔画像のフォルダにあるそれ以外の画像も選べます。
+
+## ライセンス
+
+CAMO のコードは GNU Affero General Public License v3.0 以降（[LICENSE](https://github.com/Taiga-Mori/CAMO/blob/main/LICENSE)）で公開しています。AGPL-3.0 の Ultralytics を使っています。CAMO はモデルの重みを同梱していません。各モデルは初回に使うときに公開元からダウンロードされ、公開元のライセンスに従います。**InsightFace と FaceFusion のモデルは非商用の研究目的に限られ、解析では解析する全フレームで SCRFD の顔検出を動かすため、CAMO 全体が非商用の研究目的での利用になります。**
+
+| モデル | 用途 | ライセンス |
+|---|---|---|
+| Ultralytics YOLO26 pose | 人物の追跡 | AGPL-3.0（商用は Ultralytics Enterprise License） |
+| InsightFace SCRFD-10G | 顔検出 | 非商用の研究目的のみ |
+| InsightFace ArcFace w600k_r50 | 本人性の特徴（顔の入れ替え） | 非商用の研究目的のみ |
+| FaceFusion HyperSwap 1a/1b/1c | 顔の入れ替え | ResearchRAIL |
+| InsightFace InSwapper 128 | 顔の入れ替え | 非商用の研究目的のみ |
+| Qwen-Image-2.1 | 参照顔の生成 | Qwen Research License（非商用の研究・評価） |
+
+参照顔は Qwen-Image-2.1 で生成したもので、研究目的に限って提供しています。利用方法がこれらのライセンスの範囲内か確認してください。
+
+## 開発
+
+ソースを取得したフォルダを編集可能モードでインストールし、そこから起動します。
+
+```bash
+python -m pip install -e .
+python app.py
+```
+
+`python app.py` はデータを `.work/` に保存し、ブラウザは開きません。`v0.1.0` のようなバージョンのタグを push すると、パッケージを作って PyPI に公開し、デスクトップアプリを GitHub のリリースに添付します（`.github/workflows/release.yml`）。

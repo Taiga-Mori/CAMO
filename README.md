@@ -1,105 +1,116 @@
 # CAMO
 
-Conversation Anonymization and Masking Operator
+**C**onversation **A**nonymization and **M**asking **O**perator
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/icon.png" width="220" alt="CAMO">
+</p>
+
+## Languages
+
+- [English](https://github.com/Taiga-Mori/CAMO/blob/main/README.md)
+- [日本語](https://github.com/Taiga-Mori/CAMO/blob/main/README.ja.md)
+- [简体中文](https://github.com/Taiga-Mori/CAMO/blob/main/README.zh.md)
+- [Español](https://github.com/Taiga-Mori/CAMO/blob/main/README.es.md)
 
 ## Overview
 
-CAMO is a Streamlit app for anonymizing conversation videos and still images.
+CAMO is a local browser workbench for anonymizing the people in conversation videos and still images. It tracks every person, and for each one you choose to swap their face with a generated one, pixelate it, black it out, or leave it. The whole frame can also be turned into a line drawing. Everything runs on your own computer, on an NVIDIA GPU, Apple silicon or the CPU. The interface is available in English, Japanese, Simplified Chinese, Korean and Spanish.
 
-- Upload or select a local video or image (`JPG`, `PNG`, or `WebP`)
-- Track people with an Ultralytics YOLO pose model
-- Automatically detect CPU/CUDA/MPS devices, show their current utilization, and choose the tracking device
-- Review unique tracked people and choose a masking mode per person
-- Interpolate every gap bounded by detections of the same track ID; render frames with no raw person detection fully black
-- Apply optional voice anonymization with a small random pitch shift
-- Save the processed video next to the original file
+## Example outputs
 
-Still images use the same per-person face swap, mosaic, and blackout controls.
-Frame interpolation, audio processing, and DreamID-V are video-only features.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_original.gif" alt="Original" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap.gif" alt="Face swap" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="Mosaic" width="31%" />
+  <br>
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="Blackout" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_drawing.gif" alt="Line drawing" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap_line.gif" alt="Face swap and line drawing" width="31%" />
+</p>
 
-## Supported Masking Modes
+Top: original, face swap, mosaic. Bottom: blackout, line drawing, face swap with line drawing. The input is [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4), an AI-generated video of a person who does not exist.
 
-- `face swap`
-- `mosaic`
-- `blackout`
+## Quick start
 
-Face swap models can be selected in the UI. CAMO supports FaceFusion HyperSwap
-1a/1b/1c at 256x256 (ResearchRAIL) and InsightFace InSwapper at 128x128.
-Selected models are downloaded from their official release when needed.
-
-When `face swap` is selected, CAMO uses `insightface` and only swaps faces that are close enough to frontal. Non-frontal or undetected faces fall back to blackout for safety.
-Face detection and swapping use the selected CUDA GPU when ONNX Runtime's CUDA provider is available. CPU is used as a fallback; MPS currently uses CPU for face swapping.
-
-CAMO also supports the official DreamID-V Faster pipeline. It runs in the isolated
-`venv-DreamID-V` environment, processes clips in at most 81-frame chunks, and
-composites each generated face back into the corresponding tracked person. This
-keeps the existing video-path input/output contract and allows DreamID-V tracks to
-be mixed with mosaic, blackout, and unprocessed tracks. DreamID-V requires CUDA;
-it does not fall back to CPU.
-
-The default DreamID-V model layout is:
-
-```text
-models/
-├── DreamID-V/dreamidv_faster.pth
-└── Wan2.1-T2V-1.3B/
-    ├── models_t5_umt5-xxl-enc-bf16.pth
-    ├── Wan2.1_VAE.pth
-    └── google/umt5-xxl/
-vendor/DreamID-V/pose/models/
-├── dw-ll_ucoco_384.onnx
-└── yolox_l.onnx
-```
-
-The same DreamID-V backend can be called from the command line:
-
-```sh
-conda run -n CAMO python -m camo.dreamidv \
-  input.mp4 faces/reference.png output.mp4 \
-  --device 0 --sample-steps 16
-```
-
-The positional interface is `input video`, `reference face image`, and `output video`.
-Run `python -m camo.dreamidv --help` for checkpoint, resolution, seed,
-and CPU-offload options.
-
-## Setup
-
-1. Install dependencies:
+Install Python 3.10 or newer, then install CAMO and start it:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install camoface
+camo
 ```
 
-2. Put face images for swapping into `faces/`
+To install the latest code from GitHub instead, use `python -m pip install "git+https://github.com/Taiga-Mori/CAMO.git"`.
 
-3. CAMO downloads the face swap model selected in the UI from its official release
-   when it is missing. Models can also be placed locally or selected with the custom
-   model path field. HyperSwap models are stored under `./models/`.
+`camo` starts the local server and opens [http://127.0.0.1:8766](http://127.0.0.1:8766) in your browser (`--no-browser` to skip, `--port` to change the port). Use SSH port forwarding if CAMO runs on another machine. The interface can read local files, so keep it accessible only to trusted users.
 
-   InSwapper is searched in these locations:
+FFmpeg is used from your PATH when installed, otherwise the copy bundled with `imageio-ffmpeg`. Models and the reference faces download on first use. Models, uploaded files, their results, caches and your own face images are kept in a per-user data folder (macOS: `~/Library/Application Support/CAMO`, Windows: `%LOCALAPPDATA%\CAMO`, Linux: `~/.local/share/camo`); change it with `--data-dir` or `CAMO_HOME`. Add more face image folders with `--faces DIR` (repeatable) or `CAMO_FACES`, and your own pose weights with `--model`.
 
-```text
-./inswapper_128.onnx
-./models/inswapper_128.onnx
-~/.insightface/models/inswapper_128.onnx
-~/.insightface/models/inswapper_128/inswapper_128.onnx
-```
+### Desktop app
 
-4. Launch the app:
+Ready-made apps for macOS (Apple Silicon) and Windows are attached to each [GitHub release](https://github.com/Taiga-Mori/CAMO/releases): download the zip, unpack it and open CAMO.
+
+**Warning on first launch.** The apps are not signed with an Apple or Microsoft developer certificate, so your system warns you the first time you open a downloaded copy:
+
+- **macOS** says that Apple cannot verify CAMO. Close the message, then open **System Settings → Privacy & Security**, scroll to the note about CAMO and click **Open Anyway**.
+- **Windows** shows “Windows protected your PC”. Click **More info → Run anyway**. Windows 11 with Smart App Control on blocks unsigned apps without offering to run them.
+
+`python -m pip install "camoface[desktop]"` adds `camo-app`, which opens CAMO in its own window instead of the browser; closing the window stops CAMO.
+
+To build a standalone app that includes Python and all dependencies, run `python -m pip install ".[desktop]" pyinstaller` and `pyinstaller packaging/CAMO.spec` from a source checkout on the target system: macOS produces `dist/CAMO.app`, Windows `dist/CAMO/CAMO.exe`.
+
+## Workflow
+
+1. **Video or image**: open a file, drop it on the page, or type a path on the machine running CAMO. A file opened by path is anonymized next to the original (`name_anonymized.mp4`); an uploaded file is saved in the data folder and can be downloaded.
+2. **Analysis**: choose the time range and the analysis frame rate (10 fps by default), then analyze. YOLO26 pose tracking follows each person, and faces are detected in the same frames. Gaps between detections of the same person are filled in, and frames in which nobody is detected are blacked out completely.
+3. **People**: choose **Face swap**, **Mosaic**, **Blackout** or **Do not process** for each person. For face swap, pick the face to put in; the face picker filters the generated faces by ancestry, gender, age and face shape, and **Add face image** adds your own.
+4. **Anonymize**: choose the output frame rate (10 fps by default, or the source rate if lower), whether to keep the audio and whether to anonymize the voice (pitch shift), and optionally turn the whole frame into a line drawing (black lines on white; detail and line width are adjustable). CAMO writes an H.264 MP4 of the analyzed range, or the anonymized image. Frames between analyzed frames are interpolated, and only anonymized frames go into the output. Change the settings and anonymize again as often as you like; the analysis is reused.
+
+Face swap is cautious: a face that should be swapped is blacked out in any frame where it is not found. Optional yaw and pitch limits (none by default) also black out faces turned too far away.
+
+## Models and speed
+
+| Stage | Model | Notes |
+|---|---|---|
+| Person tracking | YOLO26 pose (n, s, m, l, x) with ByteTrack or BoT-SORT | Nano is the default |
+| Face detection | SCRFD-10G with five keypoints | once per analyzed frame on the whole frame; faces are matched to people by their head keypoints |
+| Identity | ArcFace w600k_r50 | once per face image |
+| Face swap | HyperSwap 1a/1b/1c 256 (default 1a), InSwapper 128 | |
+
+Head pose for the optional angle limits comes from the detector's five keypoints, so no landmark model runs per frame. On NVIDIA GPUs the face models run through ONNX Runtime's CUDA provider (about 6 ms for detection and 8 ms per swapped face on an RTX A6000; about 1.5 GB of GPU memory in total). On Apple silicon they run through Core ML and tracking runs on the GPU (MPS). Without a GPU, expect about a second per frame with face swap (measured with two people at 1152×648).
+
+## Face images
+
+CAMO offers 864 fictional reference faces for face swap, generated with Qwen-Image-2.1 from one prompt template (fictional, non-identifiable, frontal, passport-style). They are downloaded on first launch (about 37 MB, 512 px JPEG) into the data folder, named `{ancestry}_{gender}{age}_{shape}.jpg` (for example `ea_f05_oval.jpg`):
+
+- ancestry: `ea` East Asian, `sea` Southeast Asian, `sa` South Asian, `mena` Middle Eastern or North African, `ssa` Sub-Saharan African, `eu` European, `latam` Latin American (mixed Indigenous American and European ancestry), `pi` Pacific Islander or Indigenous Oceanian
+- gender: `m`, `f`; age: `05`, `10`, `15`, `20`, `30`, `40`, `50`, `60`, `70`
+- face shape: `oval`, `round`, `square`, `oblong`, `heart`, `diamond`
+
+Any other image file in a face folder is offered too.
+
+## Licenses
+
+CAMO's code is licensed under the GNU Affero General Public License v3.0 or later ([LICENSE](https://github.com/Taiga-Mori/CAMO/blob/main/LICENSE)); it builds on Ultralytics, which is AGPL-3.0. CAMO does not ship model weights: each model is downloaded from its publisher on first use, under that publisher's license. **The InsightFace and FaceFusion models are for non-commercial research only, and the analysis runs the SCRFD face detector on every analyzed frame, so CAMO as a whole is for non-commercial research.**
+
+| Model | Used for | License |
+|---|---|---|
+| Ultralytics YOLO26 pose | person tracking | AGPL-3.0 (Ultralytics Enterprise License for commercial use) |
+| InsightFace SCRFD-10G | face detection | non-commercial research only |
+| InsightFace ArcFace w600k_r50 | face identity (face swap) | non-commercial research only |
+| FaceFusion HyperSwap 1a/1b/1c | face swap | ResearchRAIL |
+| InsightFace InSwapper 128 | face swap | non-commercial research only |
+| Qwen-Image-2.1 | generating the reference faces | Qwen Research License (non-commercial research and evaluation) |
+
+The reference faces were generated with Qwen-Image-2.1 and are provided for research use only. Check that your use is covered by these licenses.
+
+## Development
+
+Install the checkout in editable mode and run CAMO from it:
 
 ```bash
-streamlit run app.py
+python -m pip install -e .
+python app.py
 ```
 
-## Notes
-
-- Streamlit on macOS can crash when native `tkinter` dialogs are opened from a worker thread, so CAMO uses Streamlit's own file uploader instead of a native browse dialog.
-- Put source face images for `face swap` in `faces/`.
-- If you enter a local source path, the output is saved next to that original video.
-- If you upload a video without a local source path, the result is saved in the CAMO project directory instead of the cache directory.
-- Temporary cache files are removed after a successful export.
-- Output files are saved in the same directory as the source video.
-- The output name follows the pattern `<original>_anonimyzed.mp4`, then `_anonimyzed2.mp4`, `_anonimyzed3.mp4`, and so on when needed.
-- The app expects `ffmpeg` to be available on your system path.
-- The tracking model defaults to `yolo11n-pose.pt`.
+`python app.py` keeps its data in `.work/` and does not open a browser. Pushing a version tag such as `v0.1.0` builds the packages, publishes them to PyPI and attaches the desktop apps to a GitHub release (`.github/workflows/release.yml`).

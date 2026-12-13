@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAMO</title>
+  <link rel="icon" type="image/png" href="/camo-app-icon.png">
+  <link rel="apple-touch-icon" href="/camo-app-icon.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="masthead"><img class="mark" src="/camo-app-icon.png" alt=""><h1>CAMO</h1>
+  <span class="tagline">Conversation Anonymization and Masking Operator</span>
+  <button id="cancelJobs" class="stop-jobs" title="Stop the running analysis or anonymization" hidden>Stop</button>
+  <button id="openSettings" class="push-right" title="Device, models and tracking">Settings</button>
+  <button id="shutdown" class="shutdown" type="button" title="Stop CAMO">Exit</button>
+  <select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option>
+    <option value="zh">简体中文</option><option value="ko">한국어</option><option value="es">Español</option></select>
+  <button class="help" data-help="overview" aria-label="Help" title="Help">?</button>
+</header>
+<div id="drop" class="drop-overlay" role="status" hidden><div>Drop a video or image to open it</div></div>
+<main id="workbench" class="workbench">
+  <section class="panel media-panel" aria-labelledby="mediaTitle">
+    <div class="section-head"><div class="panel-title"><button class="help" data-help="media" aria-label="Help" title="Help">?</button><h2 id="mediaTitle">Video or image</h2></div>
+      <div class="actions"><label class="button" title="Choose a video or image on this computer">Open file<input id="file" type="file" accept="video/*,image/*,.mkv,.mts,.m2ts"></label></div>
+    </div>
+    <div class="folder-path"><input id="localPath" placeholder="Or a path on the machine running CAMO, e.g. /data/video.mp4" aria-label="Local file path"><button id="openPath">Open</button></div>
+    <div class="panel-body media-body">
+      <div id="preview" class="preview"><p class="empty">Open a video or image to begin. You can also drop it here.</p></div>
+    </div>
+    <p id="mediaInfo" class="plot-guide"></p>
+    <div id="progressRow" class="progress-row" hidden><progress id="progress" max="1" value="0"></progress><output id="progressText"></output></div>
+    <p id="status" role="status"></p>
+  </section>
+  <div class="splitter vertical" data-split="left" role="separator" aria-orientation="vertical" aria-label="Resize" title="Drag to resize · double-click to reset" tabindex="0"></div>
+  <div class="column right-column">
+    <section class="panel people-panel" aria-labelledby="peopleTitle">
+      <div class="section-head"><div class="panel-title"><button class="help" data-help="people" aria-label="Help" title="Help">?</button><h2 id="peopleTitle">Analysis</h2></div>
+        <div class="actions"><button id="analyze" class="primary" title="Find and track the people in the video or image" disabled>Analyze people</button></div>
+      </div>
+      <div id="analysisOptions" class="panel-options video-only" hidden>
+        <label>Start (s)<input id="rangeStart" type="number" min="0" step="any" placeholder="0"></label>
+        <button id="startHere" title="Use the preview's current position">Here</button>
+        <label>End (s)<input id="rangeEnd" type="number" min="0" step="any" placeholder="End of video"></label>
+        <button id="endHere" title="Use the preview's current position">Here</button>
+        <label title="Frames per second to analyze, and to detect faces in. Fewer is faster. Default 10.">FPS<input id="analysisFps" type="number" min="0.1" step="any"></label>
+      </div>
+      <div class="panel-options people-options"><label>Everyone<select id="allMode" aria-label="Setting for everyone">
+          <option value="">Choose…</option><option value="face_swap">Face swap</option><option value="mosaic">Mosaic</option>
+          <option value="blackout">Blackout</option><option value="none">Do not process</option></select></label></div>
+      <div class="panel-body"><div id="people" class="people"></div>
+        <p id="noPeople" class="empty">Press Analyze people to find the people to anonymize.</p></div>
+    </section>
+    <div class="splitter horizontal" data-split="people" role="separator" aria-orientation="horizontal" aria-label="Resize" title="Drag to resize · double-click to reset" tabindex="0"></div>
+    <section class="panel export-panel" aria-labelledby="exportTitle">
+      <div class="section-head"><div class="panel-title"><button class="help" data-help="export" aria-label="Help" title="Help">?</button><h2 id="exportTitle">Anonymize</h2></div>
+        <div class="actions"><button id="export" class="primary" title="Write the anonymized file with the settings above" disabled>Anonymize</button></div>
+      </div>
+      <div class="panel-options">
+        <label class="video-only" title="Frames per second of the anonymized video. Above the analysis FPS, positions in between are interpolated. Default 10." hidden>FPS<input id="exportFps" type="number" min="0.1" step="any"></label>
+        <label class="check video-only" hidden><input id="audioInclude" type="checkbox">Include audio</label>
+        <label class="check video-only" title="Shift the pitch of the voice" hidden><input id="audioAnonymize" type="checkbox">Anonymize the voice</label>
+        <label class="check" title="After each person's anonymization, turn every frame into black edges on white."><input id="lineDrawing" type="checkbox">Line drawing of the whole frame</label>
+        <label title="How many lines are drawn. Coarse keeps mainly outlines, which leaves less of a face.">Detail<select id="lineDetail"><option value="fine">Fine</option><option value="standard">Standard</option><option value="coarse">Coarse</option></select></label>
+        <label title="Thickness of the lines">Line width<select id="lineWidth"><option value="1">1 px</option><option value="2" selected>2 px</option><option value="3">3 px</option></select></label>
+      </div>
+      <div class="panel-body export-body">
+        <dl id="summary" class="stats" hidden></dl>
+        <div id="warnings"></div>
+        <div id="result" hidden>
+          <div id="resultPreview" class="preview"></div>
+          <p class="result-path"><span>Saved to</span> <code id="resultPath"></code></p>
+          <div class="actions"><a id="download" class="button" download>Download</a>
+            <button id="clearCache" title="Delete the analysis results and the uploaded copy; the anonymized file is kept">Finish and clear cache</button></div>
+          <p class="plot-guide">To change the result, adjust the settings and anonymize again. The analysis is reused.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle">
+  <div class="section-head"><h2 id="settingsTitle">Settings</h2><button id="closeSettings" aria-label="Close">×</button></div>
+  <h3>Device</h3>
+  <p class="plot-guide">Used for both analysis and anonymization. A GPU (NVIDIA or Apple silicon) is much faster than the CPU.</p>
+  <div class="settings-row"><label>Device for tracking and face swap<select id="device"></select></label><button id="refreshDevices" title="Update the load of each device">Refresh</button></div>
+  <p id="deviceLoad" class="plot-guide"></p>
+  <h3>Pose model</h3>
+  <p class="plot-guide">Finds and tracks people. Applied with Analyze people. Larger models miss fewer people but are slower.</p>
+  <div class="model-choice">
+    <label>Model<select id="poseModel">
+      <option value="n">Nano — fastest</option><option value="s">Small — fast</option><option value="m">Medium — balanced</option>
+      <option value="l">Large — accurate</option><option value="x">X-Large — most accurate, slowest</option>
+    </select></label>
+    <div id="modelMeter" class="model-meter"><span>Speed</span><span class="bar" data-kind="speed"></span><span>Accuracy</span><span class="bar" data-kind="accuracy"></span></div>
+  </div>
+  <h3>Face swap</h3>
+  <p class="plot-guide">Applied with Anonymize. The analysis is reused, so you can change these and anonymize again.</p>
+  <div class="settings-grid">
+    <label>Face swap model<select id="swapModel">
+      <option value="hyperswap_1a_256">HyperSwap 1a 256</option><option value="hyperswap_1b_256">HyperSwap 1b 256</option>
+      <option value="hyperswap_1c_256">HyperSwap 1c 256</option><option value="inswapper_128">InSwapper 128</option></select><small class="field-help">Model that replaces each face. HyperSwap is sharper; 1a, 1b and 1c differ slightly in look.</small></label>
+    <label>Max face yaw (°)<input id="maxYaw" type="number" min="0" max="90" step="1" placeholder="No limit"><small class="field-help">How far a face may turn left or right and still be swapped. Empty means no limit (default).</small></label>
+    <label>Max face pitch (°)<input id="maxPitch" type="number" min="0" max="90" step="1" placeholder="No limit"><small class="field-help">How far a face may look up or down and still be swapped. Empty means no limit (default).</small></label>
+    <label>Face detection size<select id="detectSize"><option value="640">640 — faster</option><option value="960">960</option><option value="1280">1280 — finds small faces</option><option value="1920">1920</option></select><small class="field-help">Image size for face detection, used by Analyze people. Raise it when faces are small in the frame.</small></label>
+  </div>
+  <label class="wide">Custom face swap model file (optional)<input id="swapPath" placeholder="/path/to/model.onnx"><small class="field-help">An ONNX file of the same type as the model chosen above. Leave empty to use the built-in model.</small></label>
+  <p class="plot-guide">Faces turned further than the limits, and faces that are not found, are blacked out. HyperSwap weights use the ResearchRAIL license; InSwapper is for non-commercial research.</p>
+  <details><summary>Person tracking</summary>
+    <p class="plot-guide">Applied with Analyze people. Change these only when people are missed or their numbers switch.</p>
+    <div class="settings-grid">
+      <label>Tracker<select id="tracker"><option value="bytetrack">ByteTrack</option><option value="botsort">BoT-SORT</option></select><small class="field-help">How detections are linked across frames. ByteTrack is fast; BoT-SORT also follows camera motion.</small></label>
+      <label>Detection confidence<input id="conf" type="number" min=".01" max=".99" step=".05"><small class="field-help">Lower finds more people, including false ones. Default 0.25.</small></label>
+      <label>NMS IoU<input id="iou" type="number" min=".01" max=".99" step=".05"><small class="field-help">Overlap above which two boxes count as one person. Raise it when people stand close together. Default 0.45.</small></label>
+      <label>Input size<select id="imgsz"><option>320</option><option>480</option><option>640</option><option>960</option><option>1280</option></select><small class="field-help">Image size for person detection. Larger finds small or distant people but is slower. Default 640.</small></label>
+      <label>Track high threshold<input id="track_high_thresh" type="number" min=".01" max=".99" step=".05"><small class="field-help">Confidence needed for a detection to be matched first. Default 0.5.</small></label>
+      <label>Track low threshold<input id="track_low_thresh" type="number" min=".01" max=".99" step=".05"><small class="field-help">Weaker detections above this still keep existing people tracked. Default 0.1.</small></label>
+      <label>New track threshold<input id="new_track_thresh" type="number" min=".01" max=".99" step=".05"><small class="field-help">Confidence needed to start a new person. Raise it if extra people appear. Default 0.6.</small></label>
+      <label>Track buffer (frames)<input id="track_buffer" type="number" min="1" max="600" step="1"><small class="field-help">How long a hidden person is remembered before getting a new number. Default 30.</small></label>
+      <label>Match threshold<input id="match_thresh" type="number" min=".01" max=".99" step=".05"><small class="field-help">How loosely boxes are matched between frames. Higher keeps fast-moving people. Default 0.8.</small></label>
+    </div>
+  </details>
+  <div class="section-head dialog-actions"><button id="resetSettings">Restore defaults</button><button class="primary" id="doneSettings">Done</button></div>
+</dialog>
+<dialog id="faceDialog" class="face-dialog" aria-labelledby="faceTitle">
+  <div class="section-head"><h2 id="faceTitle">Choose a face</h2><button id="closeFaces" aria-label="Close">×</button></div>
+  <div class="face-filters">
+    <label>Ancestry<select id="filterAncestry"></select></label>
+    <label>Gender<select id="filterGender"></select></label>
+    <label>Age<select id="filterAge"></select></label>
+    <label>Face shape<select id="filterShape"></select></label>
+    <label class="button" title="Add your own face image to the list">Add face image<input id="addFace" type="file" accept="image/png,image/jpeg,image/webp"></label>
+  </div>
+  <p id="faceCount" class="plot-guide"></p>
+  <div id="faceGrid" class="face-grid"></div>
+</dialog>
+<dialog id="helpDialog" class="help-dialog" aria-labelledby="helpTitle">
+  <div class="section-head"><h2 id="helpTitle"></h2><button id="closeHelp" aria-label="Close">×</button></div>
+  <div id="helpBody"></div>
+</dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

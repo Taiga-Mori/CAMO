@@ -1,0 +1,116 @@
+# CAMO
+
+**C**onversation **A**nonymization and **M**asking **O**perator
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/icon.png" width="220" alt="CAMO">
+</p>
+
+## 语言
+
+- [English](https://github.com/Taiga-Mori/CAMO/blob/main/README.md)
+- [日本語](https://github.com/Taiga-Mori/CAMO/blob/main/README.ja.md)
+- [简体中文](https://github.com/Taiga-Mori/CAMO/blob/main/README.zh.md)
+- [Español](https://github.com/Taiga-Mori/CAMO/blob/main/README.es.md)
+
+## 概述
+
+CAMO 是一个在浏览器中使用的本地工具，用于对对话视频和静态图像中的人物进行匿名化。它会跟踪画面中的每个人，并可为每个人分别选择：换成生成的人脸、马赛克、涂黑或不处理。也可以把整个画面转换为线稿。所有处理都在你自己的电脑上完成，支持 NVIDIA GPU、Apple 芯片和 CPU。界面支持英语、日语、简体中文、韩语和西班牙语。
+
+## 输出示例
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_original.gif" alt="原视频" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap.gif" alt="换脸" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="马赛克" width="31%" />
+  <br>
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="涂黑" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_drawing.gif" alt="线稿" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap_line.gif" alt="换脸加线稿" width="31%" />
+</p>
+
+上排：原视频、换脸、马赛克。下排：涂黑、线稿、换脸加线稿。输入为 [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4)，这是用 AI 生成的、人物并不存在的视频。
+
+## 快速开始
+
+安装 Python 3.10 或更高版本，然后安装并启动 CAMO：
+
+```bash
+python -m pip install camoface
+camo
+```
+
+如需安装 GitHub 上的最新代码，请使用 `python -m pip install "git+https://github.com/Taiga-Mori/CAMO.git"`。
+
+`camo` 会启动本地服务器，并在浏览器中打开 [http://127.0.0.1:8766](http://127.0.0.1:8766)（使用 `--no-browser` 不打开浏览器，使用 `--port` 更改端口）。在其他机器上运行时，请使用 SSH 端口转发。界面可以读取本机文件，请只让可信的用户访问。
+
+如果 PATH 中有 FFmpeg 则使用它，否则使用 `imageio-ffmpeg` 自带的版本。模型和参考人脸会在首次使用时下载。模型、上传的文件及其结果、缓存以及你自己添加的人脸图像保存在每个用户的数据文件夹中（macOS：`~/Library/Application Support/CAMO`，Windows：`%LOCALAPPDATA%\CAMO`，Linux：`~/.local/share/camo`），可用 `--data-dir` 或 `CAMO_HOME` 更改。可用 `--faces DIR`（可重复）或 `CAMO_FACES` 添加人脸图像文件夹，用 `--model` 使用自己的姿态估计权重。
+
+### 桌面应用
+
+适用于 macOS（Apple 芯片）和 Windows 的应用附在每个 [GitHub release](https://github.com/Taiga-Mori/CAMO/releases) 中：下载 zip，解压后打开 CAMO。
+
+**首次启动时的警告。** 应用没有使用 Apple 或 Microsoft 的开发者证书签名，因此首次打开下载的副本时系统会发出警告：
+
+- **macOS** 会提示 Apple 无法验证 CAMO。关闭提示后，打开 **系统设置 → 隐私与安全性**，滚动到关于 CAMO 的提示，点击 **仍要打开**。
+- **Windows** 会显示“Windows 已保护你的电脑”。点击 **更多信息 → 仍要运行**。开启了智能应用控制的 Windows 11 会直接阻止未签名的应用。
+
+`python -m pip install "camoface[desktop]"` 会添加 `camo-app`，它在独立窗口而不是浏览器中打开 CAMO；关闭窗口即退出 CAMO。
+
+要构建包含 Python 和所有依赖的独立应用，请在目标系统上于源码目录中运行 `python -m pip install ".[desktop]" pyinstaller` 和 `pyinstaller packaging/CAMO.spec`：macOS 生成 `dist/CAMO.app`，Windows 生成 `dist/CAMO/CAMO.exe`。
+
+## 使用流程
+
+1. **视频或图像**：打开文件、拖放到页面上，或输入运行 CAMO 的机器上的路径。通过路径打开的文件会在原文件旁边生成匿名化结果（`name_anonymized.mp4`）；上传的文件保存在数据文件夹中，结果可以下载。
+2. **分析**：选择时间范围和分析帧率（默认 10 fps）后进行分析。YOLO26 姿态跟踪逐一跟踪每个人，并在同一帧中检测人脸。同一人物检测之间的空缺会被补全，没有检测到任何人的帧会整帧涂黑。
+3. **人物**：为每个人选择 **换脸**、**马赛克**、**涂黑** 或 **不处理**。换脸时选择要换入的人脸；人脸选择器可按祖源、性别、年龄和脸型筛选生成的人脸，**添加人脸图像** 可加入你自己的图像。
+4. **匿名化**：选择输出帧率（默认 10 fps，若原视频更低则使用原帧率）、是否保留音频以及是否匿名化声音（变调），还可以把整个画面转换为线稿（白底黑线，细节和线宽可调）。CAMO 将分析的范围输出为 H.264 MP4，图像则输出匿名化后的图像。分析帧之间的帧会被插值，输出只使用匿名化后的帧。可以随时更改设置并重新匿名化，分析结果会被复用。
+
+换脸偏向保守：在找不到应换脸的人脸的帧中，会把该人脸涂黑。设置了可选的偏航角和俯仰角上限时（默认无），转向过大的人脸也会被涂黑。
+
+## 模型与速度
+
+| 阶段 | 模型 | 说明 |
+|---|---|---|
+| 人物跟踪 | YOLO26 pose（n, s, m, l, x）配合 ByteTrack 或 BoT-SORT | 默认 Nano |
+| 人脸检测 | SCRFD-10G（带五个关键点） | 每个分析帧对整个画面运行一次；根据头部关键点把人脸分配给人物 |
+| 身份特征 | ArcFace w600k_r50 | 每张人脸图像一次 |
+| 换脸 | HyperSwap 1a/1b/1c 256（默认 1a）、InSwapper 128 | |
+
+可选角度上限所用的头部姿态由检测器的五个关键点计算，因此不需要逐帧运行关键点模型。在 NVIDIA GPU 上，人脸模型通过 ONNX Runtime 的 CUDA 运行（RTX A6000 上检测约 6 ms，每张换脸约 8 ms；GPU 显存合计约 1.5 GB）。在 Apple 芯片上通过 Core ML 运行，跟踪在 GPU（MPS）上运行。没有 GPU 时，换脸约每帧 1 秒（1152×648、两人时测得）。
+
+## 人脸图像
+
+CAMO 提供 864 张用于换脸的虚构参考人脸，由 Qwen-Image-2.1 根据同一个提示词模板（虚构、不可识别、正面、证件照风格）生成。它们会在首次启动时下载到数据文件夹（约 37 MB，512 px JPEG），命名为 `{祖源}_{性别}{年龄}_{脸型}.jpg`（例如 `ea_f05_oval.jpg`）：
+
+- 祖源：`ea` 东亚，`sea` 东南亚，`sa` 南亚，`mena` 中东或北非，`ssa` 撒哈拉以南非洲，`eu` 欧洲，`latam` 拉丁美洲（美洲原住民与欧洲混血），`pi` 太平洋岛民或大洋洲原住民
+- 性别：`m`、`f`；年龄：`05`、`10`、`15`、`20`、`30`、`40`、`50`、`60`、`70`
+- 脸型：`oval`、`round`、`square`、`oblong`、`heart`、`diamond`
+
+人脸文件夹中的其他图像也可以选择。
+
+## 许可证
+
+CAMO 的代码采用 GNU Affero General Public License v3.0 或更高版本（[LICENSE](https://github.com/Taiga-Mori/CAMO/blob/main/LICENSE)），并基于 AGPL-3.0 的 Ultralytics。CAMO 不附带模型权重：每个模型在首次使用时从其发布者处下载，并遵循发布者的许可证。**InsightFace 和 FaceFusion 的模型仅限非商业研究使用，而分析会在每个分析帧上运行 SCRFD 人脸检测，因此 CAMO 整体仅供非商业研究使用。**
+
+| 模型 | 用途 | 许可证 |
+|---|---|---|
+| Ultralytics YOLO26 pose | 人物跟踪 | AGPL-3.0（商业使用需 Ultralytics Enterprise License） |
+| InsightFace SCRFD-10G | 人脸检测 | 仅限非商业研究 |
+| InsightFace ArcFace w600k_r50 | 身份特征（换脸） | 仅限非商业研究 |
+| FaceFusion HyperSwap 1a/1b/1c | 换脸 | ResearchRAIL |
+| InsightFace InSwapper 128 | 换脸 | 仅限非商业研究 |
+| Qwen-Image-2.1 | 生成参考人脸 | Qwen Research License（非商业研究与评估） |
+
+参考人脸由 Qwen-Image-2.1 生成，仅供研究使用。请确认你的使用方式符合这些许可证。
+
+## 开发
+
+以可编辑模式安装源码目录并从中运行 CAMO：
+
+```bash
+python -m pip install -e .
+python app.py
+```
+
+`python app.py` 将数据保存在 `.work/` 中，并且不会打开浏览器。推送 `v0.1.0` 这样的版本标签后，会构建软件包、发布到 PyPI，并把桌面应用附加到 GitHub release（`.github/workflows/release.yml`）。

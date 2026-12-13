@@ -207,8 +207,9 @@ marimo/_lsp/
 __marimo__/
 
 # CAMO
+.work/
 .camo_cache/
-.dreamidv_work/
+*.pt
 ._*
 .fuse_hidden*
 *.mp4
@@ -223,11 +224,8 @@ __marimo__/
 *.mpg
 *.mts
 *.m2ts
+!sample/*.mp4
 .DS_Store
-venv-DreamID-V/
 .tmp-pip/
-models/*.onnx
-models/*.onnx.download
-models/DreamID-V/
-models/Wan2.1-T2V-1.3B/
-vendor/DreamID-V/pose/models/*.onnx
+models/
+

@@ -1,0 +1,64 @@
+# Build the CAMO desktop app for macOS (Apple Silicon) and Windows, check it with
+# `--self-test` (imports, torchvision ops, ONNX Runtime, FFmpeg, web files) and keep the zips as artifacts.
+# The release workflow calls this and attaches the zips to the GitHub release; pushes that
+# touch the app also build it, so packaging problems show up before a release.
+name: Desktop apps
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "packaging/**"
+      - "camoface/**"
+      - "pyproject.toml"
+      - ".github/workflows/desktop.yml"
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest  # Apple Silicon; GitHub's arm64 macOS runners can be scarce
+            name: macos-arm64
+          - os: windows-latest
+            name: windows-x64
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CAMO with the desktop extras and PyInstaller
+        run: python -m pip install ".[desktop]" pyinstaller
+      - name: Build
+        run: pyinstaller --noconfirm packaging/CAMO.spec
+
+      - name: Self-test and zip (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          status=0
+          dist/CAMO.app/Contents/MacOS/CAMO --self-test self-test.json || status=$?
+          cat self-test.json
+          test "$status" -eq 0
+          ditto -c -k --keepParent dist/CAMO.app "CAMO-${{ matrix.name }}.zip"
+
+      - name: Self-test and zip (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $run = Start-Process -FilePath dist\CAMO\CAMO.exe -ArgumentList '--self-test', 'self-test.json' -Wait -PassThru
+          Get-Content self-test.json
+          if ($run.ExitCode -ne 0) { exit 1 }
+          7z a -tzip "CAMO-${{ matrix.name }}.zip" .\dist\CAMO
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CAMO-${{ matrix.name }}
+          path: CAMO-${{ matrix.name }}.zip
+          retention-days: 14
