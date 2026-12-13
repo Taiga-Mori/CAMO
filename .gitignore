@@ -225,6 +225,7 @@ __marimo__/
 *.mts
 *.m2ts
 !sample/*.mp4
+sample/*_anonymized*
 .DS_Store
 .tmp-pip/
 models/
