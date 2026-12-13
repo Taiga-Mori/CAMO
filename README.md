@@ -21,6 +21,12 @@ CAMO is a local browser workbench for anonymizing the people in conversation vid
 
 **CAMO is meant only for research: anonymizing recordings such as conversation data so that they can be presented at conferences, published in papers or shared with other researchers.** Do not use CAMO, its outputs or its reference faces for crime or to harm anyone, for example to deceive people, impersonate someone, commit fraud, harass, make fake or misleading content about real people, or hide anyone's identity from an investigation.
 
+## Interface
+
+![Interface](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-interface-en.png)
+
+CAMO in the browser after anonymizing the sample video: the video or image top left, the anonymization settings and the result top right, and the analysis with one card per person across the bottom. Drag the borders between the areas to resize them; double-click a border to reset it.
+
 ## Example outputs
 
 <p align="center">
@@ -65,10 +71,29 @@ To build a standalone app that includes Python and all dependencies, run `python
 
 ## Workflow
 
-1. **Video or image**: open a file, drop it on the page, or type a path on the machine running CAMO. A file opened by path is anonymized next to the original (`name_anonymized.mp4`); an uploaded file is saved in the data folder and can be downloaded.
-2. **Analysis**: choose the time range and the analysis frame rate (10 fps by default), then analyze. YOLO26 pose tracking follows each person, and faces are detected in the same frames. Gaps between detections of the same person are filled in, and frames in which nobody is detected are blacked out completely.
-3. **People**: choose **Face swap**, **Mosaic**, **Blackout** or **Do not process** for each person. For face swap, pick the face to put in; the face picker filters the generated faces by ancestry, gender, age and face shape, and **Add face image** adds your own.
-4. **Anonymize**: choose the output frame rate (10 fps by default, or the source rate if lower), whether to keep the audio and whether to anonymize the voice (pitch shift), and optionally turn the whole frame into a line drawing (black lines on white; detail and line width are adjustable). CAMO writes an H.264 MP4 of the analyzed range, or the anonymized image. Frames between analyzed frames are interpolated, and only anonymized frames go into the output. Change the settings and anonymize again as often as you like; the analysis is reused.
+### 1. Open a video or image
+
+![Open a video or image](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step1-en.png)
+
+**Open file** or drop a file on the page; an uploaded file is kept in the data folder, and the result can be downloaded. You can also type a path on the machine running CAMO: the file is opened where it is, and the result is saved next to it as `name_anonymized.mp4`.
+
+### 2. Analyze the people
+
+![Analyze the people](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step2-en.png)
+
+Choose the time range (**Here** fills in the playback position; leave the end empty to analyze to the end) and the analysis frame rate (10 fps by default), then press **Analyze people**. YOLO26 pose tracking follows each person, and faces are detected in the same frames. Gaps between detections of the same person are filled in, and frames in which nobody is detected are blacked out completely. Each person gets a card.
+
+### 3. Choose how to anonymize each person
+
+![Choose how to anonymize each person](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step3-en.png)
+
+On each card, choose **Face swap**, **Mosaic**, **Blackout** or **Do not process**; **Everyone** sets all people at once. For face swap, click the face button to pick the face to put in: the face picker filters the generated faces by ancestry, gender, age and face shape, and **Add face image** adds your own. For mosaic, a slider sets how coarse it is.
+
+### 4. Anonymize
+
+![Anonymize](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step4-en.png)
+
+Choose the output frame rate (10 fps by default, or the source rate if lower), whether to keep the audio and whether to anonymize the voice (pitch shift), and optionally turn the whole frame into a line drawing (black lines on white; **Detail** and **Line width** set how many lines and how thick). Press **Anonymize**: CAMO writes an H.264 MP4 of the analyzed range, or the anonymized image. Frames between analyzed frames are interpolated, and only anonymized frames go into the output. Preview the result and download it; to change it, adjust the settings and anonymize again, and the analysis is reused.
 
 Face swap is cautious: a face that should be swapped is blacked out in any frame where it is not found. Optional yaw and pitch limits (none by default) also black out faces turned too far away.
 
@@ -123,7 +148,7 @@ python -m pip install -e .
 python app.py
 ```
 
-`python app.py` keeps its data in `.work/` and does not open a browser. Pushing a version tag such as `v0.1.0` builds the packages, publishes them to PyPI and attaches the desktop apps to a GitHub release (`.github/workflows/release.yml`).
+`python app.py` keeps its data in `.work/` and does not open a browser. The screenshots in this README are made with `scripts/readme_screenshots.py`. Pushing a version tag such as `v0.1.0` builds the packages, publishes them to PyPI and attaches the desktop apps to a GitHub release (`.github/workflows/release.yml`).
 
 ## Acknowledgements
 

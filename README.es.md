@@ -21,6 +21,12 @@ CAMO es una herramienta local que se usa en el navegador para anonimizar a las p
 
 **CAMO está pensado solo para la investigación: anonimizar grabaciones, como datos de conversaciones, para presentarlas en congresos, publicarlas en artículos o compartirlas con otros investigadores.** No uses CAMO, sus resultados ni sus caras de referencia para cometer delitos ni para dañar a nadie; por ejemplo, para engañar a otras personas, suplantar a alguien, cometer fraudes, acosar, crear contenido falso o engañoso sobre personas reales u ocultar la identidad de alguien ante una investigación.
 
+## Interfaz
+
+![Interfaz](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-interface-es.png)
+
+CAMO en el navegador después de anonimizar el vídeo de ejemplo: arriba a la izquierda el vídeo o la imagen, arriba a la derecha los ajustes de anonimización y el resultado, y abajo el análisis con una tarjeta por persona. Arrastra los bordes entre las zonas para cambiar su tamaño; haz doble clic en un borde para restablecerlo.
+
 ## Ejemplos
 
 <p align="center">
@@ -65,10 +71,29 @@ Para crear una aplicación independiente que incluya Python y todas las dependen
 
 ## Flujo de trabajo
 
-1. **Vídeo o imagen**: abre un archivo, suéltalo en la página o escribe una ruta de la máquina donde se ejecuta CAMO. Un archivo abierto por ruta se anonimiza junto al original (`name_anonymized.mp4`); un archivo subido se guarda en la carpeta de datos y el resultado se puede descargar.
-2. **Análisis**: elige el intervalo de tiempo y los FPS del análisis (10 fps por defecto) y analiza. El seguimiento de pose de YOLO26 sigue a cada persona y las caras se detectan en los mismos fotogramas. Los huecos entre detecciones de la misma persona se rellenan, y los fotogramas en los que no se detecta a nadie se tapan por completo en negro.
-3. **Personas**: elige **Cambio de cara**, **Mosaico**, **Tapar en negro** o **No procesar** para cada persona. Para el cambio de cara, elige la cara que se pondrá; el selector filtra las caras generadas por ascendencia, género, edad y forma de la cara, y **Añadir imagen de cara** añade las tuyas.
-4. **Anonimizar**: elige los FPS de salida (10 fps por defecto, o los del original si son menos), si se conserva el audio y si se anonimiza la voz (cambio de tono), y, si quieres, convierte todo el fotograma en un dibujo de líneas (líneas negras sobre blanco; el detalle y el grosor son ajustables). CAMO escribe un MP4 H.264 del intervalo analizado, o la imagen anonimizada. Los fotogramas entre fotogramas analizados se interpolan, y en la salida solo se usan fotogramas anonimizados. Cambia los ajustes y vuelve a anonimizar cuantas veces quieras; el análisis se reutiliza.
+### 1. Abre un vídeo o una imagen
+
+![Abre un vídeo o una imagen](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step1-es.png)
+
+Pulsa **Abrir archivo** o suelta un archivo en la página; un archivo subido se guarda en la carpeta de datos y el resultado se puede descargar. También puedes escribir una ruta de la máquina donde se ejecuta CAMO: el archivo se abre donde está y el resultado se guarda a su lado como `name_anonymized.mp4`.
+
+### 2. Analiza a las personas
+
+![Analiza a las personas](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step2-es.png)
+
+Elige el intervalo de tiempo (**Aquí** rellena la posición de reproducción; deja el final vacío para analizar hasta el final) y los FPS del análisis (10 fps por defecto), y pulsa **Analizar personas**. El seguimiento de pose de YOLO26 sigue a cada persona y las caras se detectan en los mismos fotogramas. Los huecos entre detecciones de la misma persona se rellenan, y los fotogramas en los que no se detecta a nadie se tapan por completo en negro. Cada persona recibe una tarjeta.
+
+### 3. Elige cómo anonimizar a cada persona
+
+![Elige cómo anonimizar a cada persona](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step3-es.png)
+
+En cada tarjeta, elige **Cambio de cara**, **Mosaico**, **Tapar en negro** o **No procesar**; **Todos** ajusta a todas las personas a la vez. Para el cambio de cara, pulsa el botón de la cara para elegir la que se pondrá: el selector filtra las caras generadas por ascendencia, género, edad y forma de la cara, y **Añadir imagen de cara** añade las tuyas. Para el mosaico, un control deslizante ajusta lo grueso que es.
+
+### 4. Anonimiza
+
+![Anonimiza](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step4-es.png)
+
+Elige los FPS de salida (10 fps por defecto, o los del original si son menos), si se conserva el audio y si se anonimiza la voz (cambio de tono), y, si quieres, convierte todo el fotograma en un dibujo de líneas (líneas negras sobre blanco; **Detalle** y **Grosor** ajustan cuántas líneas y lo gruesas que son). Pulsa **Anonimizar**: CAMO escribe un MP4 H.264 del intervalo analizado, o la imagen anonimizada. Los fotogramas entre fotogramas analizados se interpolan, y en la salida solo se usan fotogramas anonimizados. Previsualiza el resultado y descárgalo; para cambiarlo, ajusta los ajustes y vuelve a anonimizar, y el análisis se reutiliza.
 
 El cambio de cara es prudente: una cara que debe cambiarse se tapa en negro en cualquier fotograma en el que no se encuentre. Los límites opcionales de giro horizontal y vertical (sin límite por defecto) también tapan las caras demasiado giradas.
 
@@ -123,7 +148,7 @@ python -m pip install -e .
 python app.py
 ```
 
-`python app.py` guarda sus datos en `.work/` y no abre el navegador. Al subir una etiqueta de versión como `v0.1.0` se crean los paquetes, se publican en PyPI y se adjuntan las aplicaciones de escritorio a una versión de GitHub (`.github/workflows/release.yml`).
+`python app.py` guarda sus datos en `.work/` y no abre el navegador. Las capturas de este README se crean con `scripts/readme_screenshots.py`. Al subir una etiqueta de versión como `v0.1.0` se crean los paquetes, se publican en PyPI y se adjuntan las aplicaciones de escritorio a una versión de GitHub (`.github/workflows/release.yml`).
 
 ## Agradecimientos
 
