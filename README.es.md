@@ -25,11 +25,11 @@ CAMO es una herramienta local que se usa en el navegador para anonimizar a las p
   <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="Mosaico" width="31%" />
   <br>
   <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="Tapado en negro" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_drawing.gif" alt="Dibujo de líneas" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap_line.gif" alt="Cambio de cara y dibujo de líneas" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_fine.gif" alt="Dibujo de líneas (fino, 1 px)" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_coarse.gif" alt="Dibujo de líneas (grueso, 3 px)" width="31%" />
 </p>
 
-Arriba: original, cambio de cara, mosaico. Abajo: tapado en negro, dibujo de líneas, cambio de cara con dibujo de líneas. La entrada es [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4), un vídeo generado con IA de una persona que no existe.
+Arriba: original, cambio de cara, mosaico. Abajo: tapado en negro y todo el fotograma como dibujo de líneas, con las líneas más finas y detalladas y con las más gruesas y simples. La entrada es [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4), un vídeo generado con IA de una persona que no existe. El cambio de cara usa la cara de referencia `ea_f40_round.jpg`.
 
 ## Inicio rápido
 
@@ -82,6 +82,8 @@ CAMO ofrece 864 caras de referencia ficticias para el cambio de cara, generadas 
 
 También se ofrece cualquier otra imagen de una carpeta de caras.
 
+Las mismas caras, junto con los originales de 1024 px, se publican como el conjunto de datos de Hugging Face [diverse-synthetic-faces](https://huggingface.co/datasets/Taiga-Mori/diverse-synthetic-faces).
+
 ## Licencias
 
 El código de CAMO se distribuye bajo la GNU Affero General Public License v3.0 o posterior ([LICENSE](https://github.com/Taiga-Mori/CAMO/blob/main/LICENSE)) y se basa en Ultralytics, que es AGPL-3.0. CAMO no incluye pesos de modelos: cada modelo se descarga de su editor la primera vez que se usa, bajo la licencia de ese editor. **Los modelos de InsightFace y FaceFusion son solo para investigación no comercial, y el análisis ejecuta el detector de caras SCRFD en cada fotograma analizado, así que CAMO en su conjunto es para investigación no comercial.**
@@ -96,6 +98,10 @@ El código de CAMO se distribuye bajo la GNU Affero General Public License v3.0 
 | Qwen-Image-2.1 | generación de las caras de referencia | Qwen Research License (investigación y evaluación no comerciales) |
 
 Las caras de referencia se generaron con Qwen-Image-2.1 y se ofrecen solo para investigación. Comprueba que tu uso está cubierto por estas licencias.
+
+## Exención de responsabilidad
+
+CAMO, las caras de referencia y el vídeo de ejemplo se ofrecen «tal cual», sin garantía de ningún tipo. Los autores no aceptan ninguna responsabilidad por el uso de CAMO o de sus resultados, ni por las consecuencias de ese uso. La anonimización automática puede pasar por alto personas o caras, así que revisa cada resultado antes de compartirlo. Eres el único responsable de que tu uso cumpla las leyes, normas y licencias aplicables, el consentimiento de las personas grabadas y la ética de la investigación.
 
 ## Desarrollo
 

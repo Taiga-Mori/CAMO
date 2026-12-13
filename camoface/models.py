@@ -98,10 +98,10 @@ def swap_weights(name: str, folder: Path, progress: Progress = None) -> Path:
 
 
 # 顔入れ替え用の参照顔（Qwen-Image-2.1 で生成、研究用途のみ）。初回起動時にダウンロードして展開する。
-# GitHub のリリース faces-v1 に置いた zip を取得する。環境変数 CAMO_FACES_URL で差し替えられ、空にすると取得しない。
+# Hugging Face のデータセット Taiga-Mori/diverse-synthetic-faces に置いた zip を取得する。環境変数 CAMO_FACES_URL で差し替えられ、空にすると取得しない。
 FACES_VERSION = "v1"
-FACES_URL = "https://github.com/Taiga-Mori/CAMO/releases/download/faces-v1/faces-v1.zip"
-FACES_SHA256 = "b8603dace54e77c63f14c838f2dbad3da72e627c79264f342dd6295490682464"
+FACES_URL = "https://huggingface.co/datasets/Taiga-Mori/diverse-synthetic-faces/resolve/main/archives/faces-v1.zip"
+FACES_SHA256 = "f3fe801992ed496129511ee0d95acdf859d3a31f9fddae3072b30a4fb0eb5d15"
 FACE_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 
 

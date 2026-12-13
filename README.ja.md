@@ -25,11 +25,11 @@ CAMO は、会話の動画や静止画に映る人を匿名化する、ブラウ
   <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="モザイク" width="31%" />
   <br>
   <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="黒塗り" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_drawing.gif" alt="線画" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap_line.gif" alt="顔の入れ替えと線画" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_fine.gif" alt="線画（細かい・1px）" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_coarse.gif" alt="線画（粗い・3px）" width="31%" />
 </p>
 
-上段：元の動画、顔の入れ替え、モザイク。下段：黒塗り、線画、顔の入れ替え＋線画。入力は [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4) で、実在しない人物を AI で生成した動画です。
+上段：元の動画、顔の入れ替え、モザイク。下段：黒塗り、画面全体の線画（いちばん細かく細い線と、いちばん粗く太い線）。入力は [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4) で、実在しない人物を AI で生成した動画です。顔の入れ替えには参照顔 `ea_f40_round.jpg` を使っています。
 
 ## はじめかた
 
@@ -82,6 +82,8 @@ CAMO は顔の入れ替え用に、実在しない参照顔を864枚用意して
 
 顔画像のフォルダにあるそれ以外の画像も選べます。
 
+同じ顔は、1024px の原本とあわせて Hugging Face のデータセット [diverse-synthetic-faces](https://huggingface.co/datasets/Taiga-Mori/diverse-synthetic-faces) として公開しています。
+
 ## ライセンス
 
 CAMO のコードは GNU Affero General Public License v3.0 以降（[LICENSE](https://github.com/Taiga-Mori/CAMO/blob/main/LICENSE)）で公開しています。AGPL-3.0 の Ultralytics を使っています。CAMO はモデルの重みを同梱していません。各モデルは初回に使うときに公開元からダウンロードされ、公開元のライセンスに従います。**InsightFace と FaceFusion のモデルは非商用の研究目的に限られ、解析では解析する全フレームで SCRFD の顔検出を動かすため、CAMO 全体が非商用の研究目的での利用になります。**
@@ -96,6 +98,10 @@ CAMO のコードは GNU Affero General Public License v3.0 以降（[LICENSE](h
 | Qwen-Image-2.1 | 参照顔の生成 | Qwen Research License（非商用の研究・評価） |
 
 参照顔は Qwen-Image-2.1 で生成したもので、研究目的に限って提供しています。利用方法がこれらのライセンスの範囲内か確認してください。
+
+## 免責事項
+
+CAMO、参照顔、サンプル動画は「現状のまま」提供するもので、いかなる保証もしません。CAMO やその出力の利用、およびその利用によって生じたいかなる結果についても、作者は一切の責任を負いません。自動の匿名化では人物や顔を見落とすことがあるので、共有する前に必ずすべての出力を確認してください。法令、規則、ライセンス、撮影された人の同意、研究倫理に沿った利用であるかを確認する責任は、すべて利用者にあります。
 
 ## 開発
 

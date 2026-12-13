@@ -25,11 +25,11 @@ CAMO is a local browser workbench for anonymizing the people in conversation vid
   <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="Mosaic" width="31%" />
   <br>
   <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="Blackout" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_drawing.gif" alt="Line drawing" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap_line.gif" alt="Face swap and line drawing" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_fine.gif" alt="Line drawing (fine, 1 px)" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_coarse.gif" alt="Line drawing (coarse, 3 px)" width="31%" />
 </p>
 
-Top: original, face swap, mosaic. Bottom: blackout, line drawing, face swap with line drawing. The input is [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4), an AI-generated video of a person who does not exist.
+Top: original, face swap, mosaic. Bottom: blackout, and the whole frame as a line drawing with the finest, thinnest lines and with the coarsest, thickest lines. The input is [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4), an AI-generated video of a person who does not exist. The face swap uses the reference face `ea_f40_round.jpg`.
 
 ## Quick start
 
@@ -82,6 +82,8 @@ CAMO offers 864 fictional reference faces for face swap, generated with Qwen-Ima
 
 Any other image file in a face folder is offered too.
 
+The same faces, with the 1024 px originals, are published as the Hugging Face dataset [diverse-synthetic-faces](https://huggingface.co/datasets/Taiga-Mori/diverse-synthetic-faces).
+
 ## Licenses
 
 CAMO's code is licensed under the GNU Affero General Public License v3.0 or later ([LICENSE](https://github.com/Taiga-Mori/CAMO/blob/main/LICENSE)); it builds on Ultralytics, which is AGPL-3.0. CAMO does not ship model weights: each model is downloaded from its publisher on first use, under that publisher's license. **The InsightFace and FaceFusion models are for non-commercial research only, and the analysis runs the SCRFD face detector on every analyzed frame, so CAMO as a whole is for non-commercial research.**
@@ -96,6 +98,10 @@ CAMO's code is licensed under the GNU Affero General Public License v3.0 or late
 | Qwen-Image-2.1 | generating the reference faces | Qwen Research License (non-commercial research and evaluation) |
 
 The reference faces were generated with Qwen-Image-2.1 and are provided for research use only. Check that your use is covered by these licenses.
+
+## Disclaimer
+
+CAMO, the reference faces and the sample video are provided "as is", without warranty of any kind. The authors accept no responsibility or liability for any use of CAMO or its outputs, or for any consequence of that use. Automatic anonymization can miss people or faces, so check every output before you share it. You are solely responsible for making sure that your use complies with applicable laws, regulations, licenses, consent from the people recorded and research ethics.
 
 ## Development
 

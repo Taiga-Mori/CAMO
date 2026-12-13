@@ -25,11 +25,11 @@ CAMO 是一个在浏览器中使用的本地工具，用于对对话视频和静
   <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="马赛克" width="31%" />
   <br>
   <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="涂黑" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_drawing.gif" alt="线稿" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap_line.gif" alt="换脸加线稿" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_fine.gif" alt="线稿（细，1 px）" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_coarse.gif" alt="线稿（粗，3 px）" width="31%" />
 </p>
 
-上排：原视频、换脸、马赛克。下排：涂黑、线稿、换脸加线稿。输入为 [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4)，这是用 AI 生成的、人物并不存在的视频。
+上排：原视频、换脸、马赛克。下排：涂黑，以及整个画面的线稿（最细致、最细的线和最粗略、最粗的线）。输入为 [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4)，这是用 AI 生成的、人物并不存在的视频。换脸使用的参考人脸是 `ea_f40_round.jpg`。
 
 ## 快速开始
 
@@ -82,6 +82,8 @@ CAMO 提供 864 张用于换脸的虚构参考人脸，由 Qwen-Image-2.1 根据
 
 人脸文件夹中的其他图像也可以选择。
 
+这些人脸连同 1024 px 的原图一起，以 Hugging Face 数据集 [diverse-synthetic-faces](https://huggingface.co/datasets/Taiga-Mori/diverse-synthetic-faces) 的形式公开。
+
 ## 许可证
 
 CAMO 的代码采用 GNU Affero General Public License v3.0 或更高版本（[LICENSE](https://github.com/Taiga-Mori/CAMO/blob/main/LICENSE)），并基于 AGPL-3.0 的 Ultralytics。CAMO 不附带模型权重：每个模型在首次使用时从其发布者处下载，并遵循发布者的许可证。**InsightFace 和 FaceFusion 的模型仅限非商业研究使用，而分析会在每个分析帧上运行 SCRFD 人脸检测，因此 CAMO 整体仅供非商业研究使用。**
@@ -96,6 +98,10 @@ CAMO 的代码采用 GNU Affero General Public License v3.0 或更高版本（[L
 | Qwen-Image-2.1 | 生成参考人脸 | Qwen Research License（非商业研究与评估） |
 
 参考人脸由 Qwen-Image-2.1 生成，仅供研究使用。请确认你的使用方式符合这些许可证。
+
+## 免责声明
+
+CAMO、参考人脸和示例视频均按“原样”提供，不作任何形式的保证。对于 CAMO 及其输出的任何使用，以及由此产生的任何后果，作者概不负责。自动匿名化可能会漏掉人物或人脸，请在分享前检查所有输出。确保使用方式符合适用的法律法规、许可证、被拍摄者的同意以及研究伦理，完全是使用者自己的责任。
 
 ## 开发
 
