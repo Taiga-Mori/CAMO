@@ -45,9 +45,10 @@ code { padding: 0 4px; border-radius: 4px; background: #17181e; font: .9em ui-mo
 .drop-overlay div { width: min(620px, 100%); padding: 48px 24px; border: 3px dashed var(--green); border-radius: 16px; color: var(--green); background: #262730; text-align: center; font-size: 1.25rem; font-weight: 700; }
 
 /* Workbench: the page fits the window; each area scrolls on its own and the borders can be dragged. */
-.workbench { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--left-width, 30%) 10px minmax(0, 1fr); padding: 10px 12px 12px; }
+/* 上段は左に動画・画像、右に匿名化。下段は横いっぱいに解析。 */
+.workbench { flex: 1; min-height: 0; display: grid; grid-template-rows: var(--top-height, 46%) 10px minmax(0, 1fr); padding: 10px 12px 12px; }
 .column { display: grid; min-width: 0; min-height: 0; }
-.right-column { grid-template-rows: var(--people-height, 58%) 10px minmax(0, 1fr); }
+.top-row { grid-template-columns: var(--left-width, 40%) 10px minmax(0, 1fr); }
 .panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; overflow: hidden; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 .panel-body { flex: 1; min-height: 0; overflow: auto; }
 .section-head, .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -65,7 +66,9 @@ code { padding: 0 4px; border-radius: 4px; background: #17181e; font: .9em ui-mo
 body.resizing, body.resizing * { user-select: none; -webkit-user-select: none; }
 @media (max-width: 900px) {
   body { display: block; overflow: auto; height: auto; }
-  .workbench, .column { display: block; }
+  .workbench { display: flex; flex-direction: column; }
+  .top-row { display: contents; }  /* 狭い画面では作業の順（動画・画像 → 解析 → 匿名化）に縦に並べる */
+  .media-panel { order: 1; } .people-panel { order: 2; } .export-panel { order: 3; }
   .panel { margin-bottom: 12px; overflow: visible; }
   .panel-body { overflow: visible; }
   .splitter { display: none; }
@@ -148,6 +151,7 @@ button.help { display: inline-grid; place-items: center; flex: none; width: 28px
 .panel-options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .panel-options label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .9rem; }
 .panel-options input[type=number] { width: 7.5em; min-height: 32px; padding: 4px 8px; border: 1px solid #4b4c5e; border-radius: 7px; background: #2d2e3a; }
+#rangeEnd { width: 11em !important; }  /* 終了欄の「最後まで」の表示が切れないように広げる */
 .panel-options label.check { gap: 5px; color: inherit; cursor: pointer; }
 .panel-options input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--green); }
 .panel-options label.check:has(input:disabled) { opacity: .5; cursor: default; }

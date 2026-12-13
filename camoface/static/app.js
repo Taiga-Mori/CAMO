@@ -649,7 +649,7 @@ $('language').onchange = () => {
 
 for (const splitter of document.querySelectorAll('.splitter')) {
   const name = splitter.dataset.split;
-  const variable = name === 'left' ? '--left-width' : '--people-height';
+  const variable = name === 'left' ? '--left-width' : '--top-height';
   const saved = localStorage.getItem('camo-split-' + name);
   if (saved) $('workbench').style.setProperty(variable, saved);
   splitter.onpointerdown = event => {
@@ -657,7 +657,7 @@ for (const splitter of document.querySelectorAll('.splitter')) {
     splitter.setPointerCapture(event.pointerId);
     splitter.classList.add('dragging');
     document.body.classList.add('resizing');
-    const box = (name === 'left' ? $('workbench') : splitter.parentElement).getBoundingClientRect();
+    const box = splitter.parentElement.getBoundingClientRect();  // 左右は上段の中、上下は画面全体の中で測る
     splitter.onpointermove = move => {
       const ratio = name === 'left' ? (move.clientX - box.left) / box.width : (move.clientY - box.top) / box.height;
       const value = `${Math.round(Math.min(.8, Math.max(.2, ratio)) * 1000) / 10}%`;
