@@ -139,11 +139,11 @@ def ensure_faces(folder: Path, progress: Progress = None) -> Path | None:
         partial.mkdir(parents=True)
         with zipfile.ZipFile(archive) as bundle:
             for member in bundle.infolist():
-                # 画像と説明書きだけを、フォルダ構造を捨ててファイル名で取り出す（zip 内のパスは信用しない）
+                # 画像・説明書き・ライセンスだけを、フォルダ構造を捨ててファイル名で取り出す（zip 内のパスは信用しない）
                 name = Path(member.filename).name
                 if member.is_dir() or name.startswith(".") or not name:
                     continue
-                if Path(name).suffix.lower() not in FACE_IMAGE_SUFFIXES | {".txt", ".jsonl", ".md"}:
+                if Path(name).suffix.lower() not in FACE_IMAGE_SUFFIXES | {".txt", ".jsonl", ".md"} and name != "LICENSE":
                     continue
                 with bundle.open(member) as source, open(partial / name, "wb") as sink:
                     shutil.copyfileobj(source, sink)
