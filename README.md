@@ -17,6 +17,10 @@
 
 CAMO is a local browser workbench for anonymizing the people in conversation videos and still images. It tracks every person, and for each one you choose to swap their face with a generated one, pixelate it, black it out, or leave it. The whole frame can also be turned into a line drawing. Everything runs on your own computer, on an NVIDIA GPU, Apple silicon or the CPU. The interface is available in English, Japanese, Simplified Chinese, Korean and Spanish.
 
+## Intended use
+
+**CAMO is meant only for research: anonymizing recordings such as conversation data so that they can be presented at conferences, published in papers or shared with other researchers.** Do not use CAMO, its outputs or its reference faces for crime or to harm anyone, for example to deceive people, impersonate someone, commit fraud, harass, make fake or misleading content about real people, or hide anyone's identity from an investigation.
+
 ## Example outputs
 
 <p align="center">
@@ -101,7 +105,7 @@ The reference faces were generated with Qwen-Image-2.1 and are provided for rese
 
 ## Disclaimer
 
-CAMO, the reference faces and the sample video are provided "as is", without warranty of any kind. The authors accept no responsibility or liability for any use of CAMO or its outputs, or for any consequence of that use. Automatic anonymization can miss people or faces, so check every output before you share it. You are solely responsible for making sure that your use complies with applicable laws, regulations, licenses, consent from the people recorded and research ethics.
+CAMO, the reference faces and the sample video are provided "as is", without warranty of any kind. The authors accept no responsibility or liability for any use of CAMO or its outputs, or for any consequence of that use. Never use CAMO for crime or to harm anyone. Automatic anonymization can miss people or faces, so check every output before you share it. You are solely responsible for making sure that your use complies with applicable laws, regulations, licenses, consent from the people recorded and research ethics.
 
 ## Development
 

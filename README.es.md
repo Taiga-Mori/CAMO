@@ -17,6 +17,10 @@
 
 CAMO es una herramienta local que se usa en el navegador para anonimizar a las personas que aparecen en vídeos de conversaciones y en imágenes fijas. Sigue a cada persona y, para cada una, puedes elegir cambiar su cara por una generada, pixelarla, taparla en negro o dejarla como está. También puede convertir todo el fotograma en un dibujo de líneas. Todo se ejecuta en tu propio ordenador, con una GPU de NVIDIA, Apple silicon o la CPU. La interfaz está disponible en inglés, japonés, chino simplificado, coreano y español.
 
+## Uso previsto
+
+**CAMO está pensado solo para la investigación: anonimizar grabaciones, como datos de conversaciones, para presentarlas en congresos, publicarlas en artículos o compartirlas con otros investigadores.** No uses CAMO, sus resultados ni sus caras de referencia para cometer delitos ni para dañar a nadie; por ejemplo, para engañar a otras personas, suplantar a alguien, cometer fraudes, acosar, crear contenido falso o engañoso sobre personas reales u ocultar la identidad de alguien ante una investigación.
+
 ## Ejemplos
 
 <p align="center">
@@ -101,7 +105,7 @@ Las caras de referencia se generaron con Qwen-Image-2.1 y se ofrecen solo para i
 
 ## Exención de responsabilidad
 
-CAMO, las caras de referencia y el vídeo de ejemplo se ofrecen «tal cual», sin garantía de ningún tipo. Los autores no aceptan ninguna responsabilidad por el uso de CAMO o de sus resultados, ni por las consecuencias de ese uso. La anonimización automática puede pasar por alto personas o caras, así que revisa cada resultado antes de compartirlo. Eres el único responsable de que tu uso cumpla las leyes, normas y licencias aplicables, el consentimiento de las personas grabadas y la ética de la investigación.
+CAMO, las caras de referencia y el vídeo de ejemplo se ofrecen «tal cual», sin garantía de ningún tipo. Los autores no aceptan ninguna responsabilidad por el uso de CAMO o de sus resultados, ni por las consecuencias de ese uso. Nunca uses CAMO para cometer delitos ni para dañar a nadie. La anonimización automática puede pasar por alto personas o caras, así que revisa cada resultado antes de compartirlo. Eres el único responsable de que tu uso cumpla las leyes, normas y licencias aplicables, el consentimiento de las personas grabadas y la ética de la investigación.
 
 ## Desarrollo
 
