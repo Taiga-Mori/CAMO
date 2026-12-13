@@ -15,7 +15,7 @@
 
 ## Descripción
 
-CAMO es una herramienta local que se usa en el navegador para anonimizar a las personas que aparecen en vídeos de conversaciones y en imágenes fijas. Sigue a cada persona y, para cada una, puedes elegir cambiar su cara por una generada, pixelarla, taparla en negro o dejarla como está. También puede convertir todo el fotograma en un dibujo de líneas. Todo se ejecuta en tu propio ordenador, con una GPU de NVIDIA, Apple silicon o la CPU. La interfaz está disponible en inglés, japonés, chino simplificado, coreano y español.
+CAMO es una herramienta local que se usa en el navegador para anonimizar a las personas que aparecen en vídeos de conversaciones y en imágenes fijas. Sigue a cada persona y, para cada una, puedes elegir cambiar su cara por una generada, pixelarla, taparla en negro o dejarla como está. También puede convertir los fotogramas en un dibujo de líneas, con uno de tres estilos. Todo se ejecuta en tu propio ordenador, con una GPU de NVIDIA, Apple silicon o la CPU. La interfaz está disponible en inglés, japonés, chino simplificado, coreano y español.
 
 ## Uso previsto
 
@@ -30,16 +30,17 @@ CAMO en el navegador después de anonimizar el vídeo de ejemplo: arriba a la iz
 ## Ejemplos
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_original.gif" alt="Original" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap.gif" alt="Cambio de cara" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="Mosaico" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_original.gif" alt="Original" width="24%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap.gif" alt="Cambio de cara" width="24%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="Mosaico" width="24%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="Tapado en negro" width="24%" />
   <br>
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="Tapado en negro" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_fine.gif" alt="Dibujo de líneas (fino, 1 px)" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_coarse.gif" alt="Dibujo de líneas (grueso, 3 px)" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_canny.gif" alt="Dibujo de líneas: Canny" width="32%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_teed.gif" alt="Dibujo de líneas: TEED" width="32%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_informative.gif" alt="Dibujo de líneas: Informative Drawings" width="32%" />
 </p>
 
-Arriba: original, cambio de cara, mosaico. Abajo: tapado en negro y todo el fotograma como dibujo de líneas, con las líneas más finas y detalladas y con las más gruesas y simples. La entrada es [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4), un vídeo generado con IA de una persona que no existe. El cambio de cara usa la cara de referencia `ea_f40_round.jpg`.
+Arriba: original, cambio de cara, mosaico y tapado en negro. Abajo: los tres estilos de dibujo de líneas (Canny, TEED, Informative Drawings), sin anonimizar a cada persona. La entrada es [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4), un vídeo generado con IA de una persona que no existe. El cambio de cara usa la cara de referencia `ea_f40_round.jpg`.
 
 ## Inicio rápido
 
@@ -87,13 +88,13 @@ Elige el intervalo de tiempo (**Aquí** rellena la posición de reproducción; d
 
 ![Elige cómo anonimizar a cada persona](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step3-es.png)
 
-En cada tarjeta, elige **Cambio de cara**, **Mosaico**, **Tapar en negro** o **No procesar**; **Todos** ajusta a todas las personas a la vez. Para el cambio de cara, pulsa el botón de la cara para elegir la que se pondrá: el selector filtra las caras generadas por ascendencia, género, edad y forma de la cara, y **Añadir imagen de cara** añade las tuyas. Para el mosaico, un control deslizante ajusta lo grueso que es.
+En cada tarjeta, elige **Cambio de cara**, **Mosaico**, **Tapar en negro** o **No procesar**; **Todos** ajusta a todas las personas a la vez. Para el cambio de cara, pulsa el botón de la cara para elegir la que se pondrá: el selector filtra las caras generadas por ascendencia, género, edad y forma de la cara, y **Añadir imagen de cara** añade las tuyas. Para el mosaico, un control deslizante ajusta lo grueso que es. El mosaico y el tapado en negro cubren la cara que encuentra el detector de caras, ampliada para incluir el pelo y la barbilla; donde no se encuentra ninguna cara, cubren la cabeza estimada a partir de los puntos clave de la pose.
 
 ### 4. Anonimiza
 
 ![Anonimiza](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step4-es.png)
 
-Elige los FPS de salida (10 fps por defecto, o los del original si son menos), si se conserva el audio y si se anonimiza la voz (cambio de tono), y, si quieres, convierte todo el fotograma en un dibujo de líneas (líneas negras sobre blanco; **Detalle** y **Grosor** ajustan cuántas líneas y lo gruesas que son). Pulsa **Anonimizar**: CAMO escribe un MP4 H.264 del intervalo analizado, o la imagen anonimizada. Los fotogramas entre fotogramas analizados se interpolan, y en la salida solo se usan fotogramas anonimizados. Previsualiza el resultado y descárgalo; para cambiarlo, ajusta los ajustes y vuelve a anonimizar, y el análisis se reutiliza.
+Elige los FPS de salida (10 fps por defecto, o los del original si son menos), si se conserva el audio y si se anonimiza la voz (cambio de tono), y, si quieres, convierte los fotogramas en un dibujo de líneas (líneas negras sobre blanco). **Estilo**: **Canny** dibuja los bordes de todo el fotograma y es rápido; **TEED** (contornos limpios) e **Informative Drawings** (tipo boceto, más detalle) son modelos entrenados que conservan la mirada y la expresión, solo dibujan alrededor de las personas (el resto queda en blanco) y descargan su modelo la primera vez. Pulsa **Anonimizar**: CAMO escribe un MP4 H.264 del intervalo analizado, o la imagen anonimizada. Los fotogramas entre fotogramas analizados se interpolan, y en la salida solo se usan fotogramas anonimizados. Previsualiza el resultado y descárgalo; para cambiarlo, ajusta los ajustes y vuelve a anonimizar, y el análisis se reutiliza.
 
 El cambio de cara es prudente: una cara que debe cambiarse se tapa en negro en cualquier fotograma en el que no se encuentre. Los límites opcionales de giro horizontal y vertical (sin límite por defecto) también tapan las caras demasiado giradas.
 
@@ -105,8 +106,9 @@ El cambio de cara es prudente: una cara que debe cambiarse se tapa en negro en c
 | Detección de caras | SCRFD-10G con cinco puntos clave | una vez por fotograma analizado sobre todo el fotograma; las caras se asignan a las personas por los puntos clave de la cabeza |
 | Identidad | ArcFace w600k_r50 | una vez por imagen de cara |
 | Cambio de cara | HyperSwap 1a/1b/1c 256 (1a por defecto), InSwapper 128 | |
+| Dibujo de líneas | Canny (OpenCV), TEED, Informative Drawings | TEED e Informative Drawings se ejecutan con PyTorch, solo dentro de los recuadros de las personas |
 
-La orientación de la cabeza para los límites de ángulo opcionales se calcula a partir de los cinco puntos clave del detector, así que no se ejecuta ningún modelo de landmarks por fotograma. En GPU de NVIDIA, los modelos de caras se ejecutan con el proveedor CUDA de ONNX Runtime (unos 6 ms para la detección y 8 ms por cara cambiada en una RTX A6000; unos 1,5 GB de memoria de GPU en total). En Apple silicon se ejecutan con Core ML y el seguimiento se ejecuta en la GPU (MPS). Sin GPU, el cambio de cara tarda alrededor de un segundo por fotograma (medido con dos personas a 1152×648).
+La orientación de la cabeza para los límites de ángulo opcionales se calcula a partir de los cinco puntos clave del detector, así que no se ejecuta ningún modelo de landmarks por fotograma. En GPU de NVIDIA, los modelos de caras se ejecutan con el proveedor CUDA de ONNX Runtime (unos 6 ms para la detección y 8 ms por cara cambiada en una RTX A6000; unos 1,5 GB de memoria de GPU en total). En Apple silicon se ejecutan con Core ML y el seguimiento se ejecuta en la GPU (MPS). Sin GPU, el cambio de cara tarda alrededor de un segundo por fotograma (medido con dos personas a 1152×648). Los modelos de dibujo de líneas tardan unos 10 ms (TEED) y 33 ms (Informative Drawings) por fotograma en una RTX 3090 con una persona a 1366×768, y unos 0,3 s y 1,7 s en una CPU de 16 núcleos; Canny tarda unos 3 ms en la CPU.
 
 ## Imágenes de caras
 
@@ -131,6 +133,8 @@ El código de CAMO se distribuye bajo la GNU Affero General Public License v3.0 
 | InsightFace ArcFace w600k_r50 | identidad (cambio de cara) | solo investigación no comercial |
 | FaceFusion HyperSwap 1a/1b/1c | cambio de cara | ResearchRAIL |
 | InsightFace InSwapper 128 | cambio de cara | solo investigación no comercial |
+| TEED | dibujo de líneas | MIT |
+| Informative Drawings | dibujo de líneas | MIT |
 | Qwen-Image-2.1 | generación de las caras de referencia | Qwen Research License (investigación y evaluación no comerciales) |
 
 Las caras de referencia se generaron con Qwen-Image-2.1 y se ofrecen solo para investigación. Comprueba que tu uso está cubierto por estas licencias.
@@ -148,7 +152,7 @@ python -m pip install -e .
 python app.py
 ```
 
-`python app.py` guarda sus datos en `.work/` y no abre el navegador. Las capturas de este README se crean con `scripts/readme_screenshots.py`. Al subir una etiqueta de versión como `v0.1.0` se crean los paquetes, se publican en PyPI y se adjuntan las aplicaciones de escritorio a una versión de GitHub (`.github/workflows/release.yml`).
+`python app.py` guarda sus datos en `.work/` y no abre el navegador. Las capturas de este README se crean con `scripts/readme_screenshots.py`, y los GIF de ejemplo con `scripts/readme_gifs.py`. Al subir una etiqueta de versión como `v0.1.0` se crean los paquetes, se publican en PyPI y se adjuntan las aplicaciones de escritorio a una versión de GitHub (`.github/workflows/release.yml`).
 
 ## Agradecimientos
 
@@ -172,5 +176,9 @@ CAMO se basa en los siguientes proyectos y modelos. Agradecemos a sus autores.
   - https://github.com/opencv/opencv
 - FFmpeg
   - https://ffmpeg.org/
+- TEED
+  - https://github.com/xavysp/TEED
+- Informative Drawings
+  - https://github.com/carolineec/informative-drawings
 - pywebview
   - https://pywebview.flowrl.com/

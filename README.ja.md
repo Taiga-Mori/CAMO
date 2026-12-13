@@ -15,7 +15,7 @@
 
 ## 概要
 
-CAMO は、会話の動画や静止画に映る人を匿名化する、ブラウザで使うローカルのツールです。映っている人を全員追跡し、一人ずつ「生成した顔への入れ替え」「モザイク」「黒塗り」「処理しない」を選べます。画面全体を線画にすることもできます。処理はすべて自分のコンピューター上で行い、NVIDIA の GPU、Apple シリコン、CPU のどれでも動きます。画面は英語・日本語・簡体字中国語・韓国語・スペイン語に対応しています。
+CAMO は、会話の動画や静止画に映る人を匿名化する、ブラウザで使うローカルのツールです。映っている人を全員追跡し、一人ずつ「生成した顔への入れ替え」「モザイク」「黒塗り」「処理しない」を選べます。フレームを3種類のどれかの線画にすることもできます。処理はすべて自分のコンピューター上で行い、NVIDIA の GPU、Apple シリコン、CPU のどれでも動きます。画面は英語・日本語・簡体字中国語・韓国語・スペイン語に対応しています。
 
 ## 想定している用途
 
@@ -30,16 +30,17 @@ CAMO は、会話の動画や静止画に映る人を匿名化する、ブラウ
 ## 出力例
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_original.gif" alt="元の動画" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap.gif" alt="顔の入れ替え" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="モザイク" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_original.gif" alt="元の動画" width="24%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap.gif" alt="顔の入れ替え" width="24%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="モザイク" width="24%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="黒塗り" width="24%" />
   <br>
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="黒塗り" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_fine.gif" alt="線画（細かい・1px）" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_coarse.gif" alt="線画（粗い・3px）" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_canny.gif" alt="線画：Canny" width="32%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_teed.gif" alt="線画：TEED" width="32%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_informative.gif" alt="線画：Informative Drawings" width="32%" />
 </p>
 
-上段：元の動画、顔の入れ替え、モザイク。下段：黒塗り、画面全体の線画（いちばん細かく細い線と、いちばん粗く太い線）。入力は [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4) で、実在しない人物を AI で生成した動画です。顔の入れ替えには参照顔 `ea_f40_round.jpg` を使っています。
+上段：元の動画、顔の入れ替え、モザイク、黒塗り。下段：3種類の線画（Canny、TEED、Informative Drawings）で、人物ごとの匿名化はかけていません。入力は [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4) で、実在しない人物を AI で生成した動画です。顔の入れ替えには参照顔 `ea_f40_round.jpg` を使っています。
 
 ## はじめかた
 
@@ -87,13 +88,13 @@ Python と依存ライブラリを含めた単体のアプリを作るには、�
 
 ![人物ごとに匿名化の方法を選ぶ](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step3-ja.png)
 
-カードごとに **顔の入れ替え**・**モザイク**・**黒塗り**・**処理しない** を選びます。**全員** でまとめて設定することもできます。顔の入れ替えでは、顔のボタンを押して入れる顔を選びます。顔の一覧はルーツ・性別・年齢・顔の形で絞り込め、**顔画像を追加** で自分の画像も使えます。モザイクでは、スライダーで粗さを変えられます。
+カードごとに **顔の入れ替え**・**モザイク**・**黒塗り**・**処理しない** を選びます。**全員** でまとめて設定することもできます。顔の入れ替えでは、顔のボタンを押して入れる顔を選びます。顔の一覧はルーツ・性別・年齢・顔の形で絞り込め、**顔画像を追加** で自分の画像も使えます。モザイクでは、スライダーで粗さを変えられます。モザイクと黒塗りは、顔検出で見つけた顔を、髪やあごまで入るように広げて隠します。顔が見つからないフレームでは、姿勢のキーポイントから推定した頭を隠します。
 
 ### 4. 匿名化する
 
 ![匿名化する](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step4-ja.png)
 
-出力の FPS（既定は 10 fps、元の動画がそれより低ければその値）、音声を残すか、声を匿名化するか（ピッチを変える）を選び、必要なら画面全体を線画にします（白地に黒い線。**細かさ** と **太さ** で線の量と太さを調整）。**匿名化** を押すと、解析した範囲を H.264 の MP4 に、画像なら匿名化した画像に書き出します。解析したフレームの間のフレームは補間し、出力には匿名化したフレームだけを使います。結果は画面で確認してダウンロードできます。変えたいときは設定を変えて匿名化し直してください。解析結果はそのまま使い回します。
+出力の FPS（既定は 10 fps、元の動画がそれより低ければその値）、音声を残すか、声を匿名化するか（ピッチを変える）を選び、必要ならフレームを線画にします（白地に黒い線）。**種類**：**Canny** は画面全体の輪郭を描き、速く処理できます。**TEED**（すっきりした輪郭）と **Informative Drawings**（スケッチ風で細かい）は学習済みのモデルで、視線や表情が残ります。人物の周りだけを線画にし（ほかは白）、初回にモデルをダウンロードします。**匿名化** を押すと、解析した範囲を H.264 の MP4 に、画像なら匿名化した画像に書き出します。解析したフレームの間のフレームは補間し、出力には匿名化したフレームだけを使います。結果は画面で確認してダウンロードできます。変えたいときは設定を変えて匿名化し直してください。解析結果はそのまま使い回します。
 
 顔の入れ替えは安全側に倒しています。入れ替えるはずの顔が見つからないフレームでは、その顔を黒塗りにします。顔の向き（左右・上下）の上限を設定すると（既定はなし）、大きく横や上下を向いた顔も黒塗りにします。
 
@@ -105,8 +106,9 @@ Python と依存ライブラリを含めた単体のアプリを作るには、�
 | 顔検出 | SCRFD-10G（5点のキーポイント付き） | 解析する各フレームで画面全体に1回。顔は頭のキーポイントで人物に割り当てます |
 | 本人性の特徴 | ArcFace w600k_r50 | 顔画像ごとに1回 |
 | 顔の入れ替え | HyperSwap 1a/1b/1c 256（既定は 1a）、InSwapper 128 | |
+| 線画 | Canny（OpenCV）、TEED、Informative Drawings | TEED と Informative Drawings は PyTorch で、人物の枠の中だけを処理 |
 
-顔の向きの上限に使う頭の向きは、検出器の5点のキーポイントから求めるので、フレームごとにランドマークのモデルを動かすことはありません。NVIDIA の GPU では顔のモデルを ONNX Runtime の CUDA で動かします（RTX A6000 で検出が約 6 ms、入れ替えが1人あたり約 8 ms。GPU メモリは合計約 1.5 GB）。Apple シリコンでは Core ML で動かし、追跡は GPU（MPS）で動かします。GPU がない場合、顔の入れ替えありで1フレームあたり約1秒かかります（1152×648 で2人の場合）。
+顔の向きの上限に使う頭の向きは、検出器の5点のキーポイントから求めるので、フレームごとにランドマークのモデルを動かすことはありません。NVIDIA の GPU では顔のモデルを ONNX Runtime の CUDA で動かします（RTX A6000 で検出が約 6 ms、入れ替えが1人あたり約 8 ms。GPU メモリは合計約 1.5 GB）。Apple シリコンでは Core ML で動かし、追跡は GPU（MPS）で動かします。GPU がない場合、顔の入れ替えありで1フレームあたり約1秒かかります（1152×648 で2人の場合）。線画のモデルは、1366×768 で1人の場合、RTX 3090 で1フレームあたり約 10 ms（TEED）と約 33 ms（Informative Drawings）、16コアの CPU で約 0.3 秒と約 1.7 秒かかります。Canny は CPU で約 3 ms です。
 
 ## 顔画像
 
@@ -131,6 +133,8 @@ CAMO のコードは GNU Affero General Public License v3.0 以降（[LICENSE](h
 | InsightFace ArcFace w600k_r50 | 本人性の特徴（顔の入れ替え） | 非商用の研究目的のみ |
 | FaceFusion HyperSwap 1a/1b/1c | 顔の入れ替え | ResearchRAIL |
 | InsightFace InSwapper 128 | 顔の入れ替え | 非商用の研究目的のみ |
+| TEED | 線画 | MIT |
+| Informative Drawings | 線画 | MIT |
 | Qwen-Image-2.1 | 参照顔の生成 | Qwen Research License（非商用の研究・評価） |
 
 参照顔は Qwen-Image-2.1 で生成したもので、研究目的に限って提供しています。利用方法がこれらのライセンスの範囲内か確認してください。
@@ -148,7 +152,7 @@ python -m pip install -e .
 python app.py
 ```
 
-`python app.py` はデータを `.work/` に保存し、ブラウザは開きません。この README の画面の画像は `scripts/readme_screenshots.py` で作っています。`v0.1.0` のようなバージョンのタグを push すると、パッケージを作って PyPI に公開し、デスクトップアプリを GitHub のリリースに添付します（`.github/workflows/release.yml`）。
+`python app.py` はデータを `.work/` に保存し、ブラウザは開きません。この README の画面の画像は `scripts/readme_screenshots.py` で、出力例の GIF は `scripts/readme_gifs.py` で作っています。`v0.1.0` のようなバージョンのタグを push すると、パッケージを作って PyPI に公開し、デスクトップアプリを GitHub のリリースに添付します（`.github/workflows/release.yml`）。
 
 ## 謝辞
 
@@ -172,5 +176,9 @@ CAMO は次のプロジェクトとモデルを使っています。開発者の
   - https://github.com/opencv/opencv
 - FFmpeg
   - https://ffmpeg.org/
+- TEED
+  - https://github.com/xavysp/TEED
+- Informative Drawings
+  - https://github.com/carolineec/informative-drawings
 - pywebview
   - https://pywebview.flowrl.com/

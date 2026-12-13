@@ -4,8 +4,8 @@ import {showHelp} from './help.js';
 const $ = id => document.getElementById(id);
 const settingsKey = 'camo-settings';
 const defaults = {
-  version: 3, device: '', poseModel: 'n', swapModel: 'hyperswap_1a_256', swapPath: '', maxYaw: '', maxPitch: '',
-  detectSize: 1280, audio: 'keep', analysisFps: 10, exportFps: 10, lineDrawing: false, lineDetail: 'standard', lineWidth: 2,
+  version: 4, device: '', poseModel: 'n', swapModel: 'hyperswap_1a_256', swapPath: '', maxYaw: '', maxPitch: '',
+  detectSize: 1280, audio: 'keep', analysisFps: 10, exportFps: 10, lineDrawing: false, lineStyle: 'canny',
   tracking: {tracker: 'bytetrack', conf: .25, iou: .45, imgsz: 640, track_high_thresh: .5, track_low_thresh: .1,
              new_track_thresh: .6, track_buffer: 30, match_thresh: .8},
 };
@@ -26,10 +26,9 @@ function loadSettings() {
       delete saved.maxYaw;
       delete saved.maxPitch;
     }
-    if ((saved.version || 1) < 3) {  // 線画の既定の太さは 2px に変わった
-      delete saved.lineDetail;
-      delete saved.lineWidth;
-    }
+    // 線画の細かさと太さの設定はなくなり、線画の種類を選ぶ形になった
+    delete saved.lineDetail;
+    delete saved.lineWidth;
     return {...defaults, ...saved, version: defaults.version, tracking: {...defaults.tracking, ...(saved.tracking || {})}};
   } catch {
     return structuredClone(defaults);
@@ -473,7 +472,7 @@ $('export').onclick = async () => {
     const {job} = await post('/api/export', {
       id: media.id, tracks: people, device: currentDevice(), audio: audioChoice(),
       fps: media.kind === 'video' ? Number($('exportFps').value) || null : null, line_drawing: $('lineDrawing').checked,
-      line_detail: $('lineDetail').value, line_width: Number($('lineWidth').value),
+      line_style: $('lineStyle').value,
       swap: {model: settings.swapModel, model_path: settings.swapPath, max_yaw: settings.maxYaw,
              max_pitch: settings.maxPitch, detect_size: settings.detectSize},
     });
@@ -506,16 +505,14 @@ function fillAudio() {
   $('audioAnonymize').checked = settings.audio === 'shift';
   $('audioAnonymize').disabled = !$('audioInclude').checked;
   $('lineDrawing').checked = !!settings.lineDrawing;
-  $('lineDetail').value = settings.lineDetail;
-  $('lineWidth').value = String(settings.lineWidth);
-  $('lineDetail').disabled = $('lineWidth').disabled = !settings.lineDrawing;
+  $('lineStyle').value = ['canny', 'teed', 'informative'].includes(settings.lineStyle) ? settings.lineStyle : 'canny';
+  $('lineStyle').disabled = !settings.lineDrawing;
 }
-for (const id of ['audioInclude', 'audioAnonymize', 'lineDrawing', 'lineDetail', 'lineWidth']) {
+for (const id of ['audioInclude', 'audioAnonymize', 'lineDrawing', 'lineStyle']) {
   $(id).onchange = () => {
     settings.audio = audioChoice();
     settings.lineDrawing = $('lineDrawing').checked;
-    settings.lineDetail = $('lineDetail').value;
-    settings.lineWidth = Number($('lineWidth').value);
+    settings.lineStyle = $('lineStyle').value;
     saveSettings();
     fillAudio();
   };

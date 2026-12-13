@@ -15,7 +15,7 @@
 
 ## 概述
 
-CAMO 是一个在浏览器中使用的本地工具，用于对对话视频和静态图像中的人物进行匿名化。它会跟踪画面中的每个人，并可为每个人分别选择：换成生成的人脸、马赛克、涂黑或不处理。也可以把整个画面转换为线稿。所有处理都在你自己的电脑上完成，支持 NVIDIA GPU、Apple 芯片和 CPU。界面支持英语、日语、简体中文、韩语和西班牙语。
+CAMO 是一个在浏览器中使用的本地工具，用于对对话视频和静态图像中的人物进行匿名化。它会跟踪画面中的每个人，并可为每个人分别选择：换成生成的人脸、马赛克、涂黑或不处理。也可以把画面转换为三种线稿之一。所有处理都在你自己的电脑上完成，支持 NVIDIA GPU、Apple 芯片和 CPU。界面支持英语、日语、简体中文、韩语和西班牙语。
 
 ## 预期用途
 
@@ -30,16 +30,17 @@ CAMO 是一个在浏览器中使用的本地工具，用于对对话视频和静
 ## 输出示例
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_original.gif" alt="原视频" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap.gif" alt="换脸" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="马赛克" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_original.gif" alt="原视频" width="24%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_face_swap.gif" alt="换脸" width="24%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_mosaic.gif" alt="马赛克" width="24%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="涂黑" width="24%" />
   <br>
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_blackout.gif" alt="涂黑" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_fine.gif" alt="线稿（细，1 px）" width="31%" />
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_coarse.gif" alt="线稿（粗，3 px）" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_canny.gif" alt="线稿：Canny" width="32%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_teed.gif" alt="线稿：TEED" width="32%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/asset/sample_line_informative.gif" alt="线稿：Informative Drawings" width="32%" />
 </p>
 
-上排：原视频、换脸、马赛克。下排：涂黑，以及整个画面的线稿（最细致、最细的线和最粗略、最粗的线）。输入为 [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4)，这是用 AI 生成的、人物并不存在的视频。换脸使用的参考人脸是 `ea_f40_round.jpg`。
+上排：原视频、换脸、马赛克、涂黑。下排：三种线稿（Canny、TEED、Informative Drawings），未进行逐人匿名化。输入为 [`sample/interview.mp4`](https://github.com/Taiga-Mori/CAMO/blob/main/sample/interview.mp4)，这是用 AI 生成的、人物并不存在的视频。换脸使用的参考人脸是 `ea_f40_round.jpg`。
 
 ## 快速开始
 
@@ -87,13 +88,13 @@ camo
 
 ![为每个人选择匿名化方式](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step3-zh.png)
 
-在每张卡片上选择 **换脸**、**马赛克**、**涂黑** 或 **不处理**；**所有人** 可一次设置所有人。换脸时点击人脸按钮选择要换入的人脸：人脸选择器可按祖源、性别、年龄和脸型筛选生成的人脸，**添加人脸图像** 可加入你自己的图像。马赛克可用滑块调整粗细。
+在每张卡片上选择 **换脸**、**马赛克**、**涂黑** 或 **不处理**；**所有人** 可一次设置所有人。换脸时点击人脸按钮选择要换入的人脸：人脸选择器可按祖源、性别、年龄和脸型筛选生成的人脸，**添加人脸图像** 可加入你自己的图像。马赛克可用滑块调整粗细。马赛克和涂黑会遮住人脸检测找到的脸，并向外扩展以包含头发和下巴；找不到人脸的帧则遮住根据姿态关键点估计的头部。
 
 ### 4. 匿名化
 
 ![匿名化](https://raw.githubusercontent.com/Taiga-Mori/CAMO/main/docs/media/camo-step4-zh.png)
 
-选择输出帧率（默认 10 fps，若原视频更低则使用原帧率）、是否保留音频以及是否匿名化声音（变调），还可以把整个画面转换为线稿（白底黑线；**细节** 和 **线宽** 调整线条的多少和粗细）。点击 **匿名化** 后，CAMO 将分析的范围输出为 H.264 MP4，图像则输出匿名化后的图像。分析帧之间的帧会被插值，输出只使用匿名化后的帧。可以在界面中预览并下载结果；如需修改，调整设置后重新匿名化即可，分析结果会被复用。
+选择输出帧率（默认 10 fps，若原视频更低则使用原帧率）、是否保留音频以及是否匿名化声音（变调），还可以把画面转换为线稿（白底黑线）。**类型**：**Canny** 描绘整个画面的边缘，速度快；**TEED**（干净的轮廓）和 **Informative Drawings**（素描风格，更细致）是训练好的模型，能保留视线和表情，只在人物周围绘制（其余为白色），首次使用时下载模型。点击 **匿名化** 后，CAMO 将分析的范围输出为 H.264 MP4，图像则输出匿名化后的图像。分析帧之间的帧会被插值，输出只使用匿名化后的帧。可以在界面中预览并下载结果；如需修改，调整设置后重新匿名化即可，分析结果会被复用。
 
 换脸偏向保守：在找不到应换脸的人脸的帧中，会把该人脸涂黑。设置了可选的偏航角和俯仰角上限时（默认无），转向过大的人脸也会被涂黑。
 
@@ -105,8 +106,9 @@ camo
 | 人脸检测 | SCRFD-10G（带五个关键点） | 每个分析帧对整个画面运行一次；根据头部关键点把人脸分配给人物 |
 | 身份特征 | ArcFace w600k_r50 | 每张人脸图像一次 |
 | 换脸 | HyperSwap 1a/1b/1c 256（默认 1a）、InSwapper 128 | |
+| 线稿 | Canny（OpenCV）、TEED、Informative Drawings | TEED 和 Informative Drawings 用 PyTorch 运行，只处理人物框内 |
 
-可选角度上限所用的头部姿态由检测器的五个关键点计算，因此不需要逐帧运行关键点模型。在 NVIDIA GPU 上，人脸模型通过 ONNX Runtime 的 CUDA 运行（RTX A6000 上检测约 6 ms，每张换脸约 8 ms；GPU 显存合计约 1.5 GB）。在 Apple 芯片上通过 Core ML 运行，跟踪在 GPU（MPS）上运行。没有 GPU 时，换脸约每帧 1 秒（1152×648、两人时测得）。
+可选角度上限所用的头部姿态由检测器的五个关键点计算，因此不需要逐帧运行关键点模型。在 NVIDIA GPU 上，人脸模型通过 ONNX Runtime 的 CUDA 运行（RTX A6000 上检测约 6 ms，每张换脸约 8 ms；GPU 显存合计约 1.5 GB）。在 Apple 芯片上通过 Core ML 运行，跟踪在 GPU（MPS）上运行。没有 GPU 时，换脸约每帧 1 秒（1152×648、两人时测得）。线稿模型在 1366×768、一人时，RTX 3090 上每帧约 10 ms（TEED）和 33 ms（Informative Drawings），16 核 CPU 上约 0.3 秒和 1.7 秒；Canny 在 CPU 上约 3 ms。
 
 ## 人脸图像
 
@@ -131,6 +133,8 @@ CAMO 的代码采用 GNU Affero General Public License v3.0 或更高版本（[L
 | InsightFace ArcFace w600k_r50 | 身份特征（换脸） | 仅限非商业研究 |
 | FaceFusion HyperSwap 1a/1b/1c | 换脸 | ResearchRAIL |
 | InsightFace InSwapper 128 | 换脸 | 仅限非商业研究 |
+| TEED | 线稿 | MIT |
+| Informative Drawings | 线稿 | MIT |
 | Qwen-Image-2.1 | 生成参考人脸 | Qwen Research License（非商业研究与评估） |
 
 参考人脸由 Qwen-Image-2.1 生成，仅供研究使用。请确认你的使用方式符合这些许可证。
@@ -148,7 +152,7 @@ python -m pip install -e .
 python app.py
 ```
 
-`python app.py` 将数据保存在 `.work/` 中，并且不会打开浏览器。本 README 中的界面截图由 `scripts/readme_screenshots.py` 生成。推送 `v0.1.0` 这样的版本标签后，会构建软件包、发布到 PyPI，并把桌面应用附加到 GitHub release（`.github/workflows/release.yml`）。
+`python app.py` 将数据保存在 `.work/` 中，并且不会打开浏览器。本 README 中的界面截图由 `scripts/readme_screenshots.py` 生成，输出示例的 GIF 由 `scripts/readme_gifs.py` 生成。推送 `v0.1.0` 这样的版本标签后，会构建软件包、发布到 PyPI，并把桌面应用附加到 GitHub release（`.github/workflows/release.yml`）。
 
 ## 致谢
 
@@ -172,5 +176,9 @@ CAMO 基于以下项目和模型构建，感谢它们的作者。
   - https://github.com/opencv/opencv
 - FFmpeg
   - https://ffmpeg.org/
+- TEED
+  - https://github.com/xavysp/TEED
+- Informative Drawings
+  - https://github.com/carolineec/informative-drawings
 - pywebview
   - https://pywebview.flowrl.com/

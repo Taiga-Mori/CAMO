@@ -18,7 +18,7 @@ from uuid import uuid4
 from . import __version__
 from .models import (DEFAULT_SWAP_MODEL, POSE_MODELS, SWAP_MODELS, default_data_dir, ensure_faces, faces_url,
                      generated_faces_dir, pose_weights)
-from .pipeline import (IMAGE_SUFFIXES, LINE_DETAILS, MODES, VIDEO_SUFFIXES, SwapSettings, TrackingSettings, analyze, probe_video,
+from .pipeline import (IMAGE_SUFFIXES, LINE_STYLES, MODES, VIDEO_SUFFIXES, SwapSettings, TrackingSettings, analyze, probe_video,
                        cache_folder, export, is_image, load_analysis, summary)
 
 ROOT = Path(__file__).resolve().parent  # the package: static files live here
@@ -386,11 +386,10 @@ def run(args, open_browser=False, on_ready=None, on_stop=None):
                         raise ValueError("Unknown audio option.")
                     rate = options.get("fps")
                     rate = None if rate in (None, "") else number(rate, 0.1, 240, "Anonymization FPS")
-                    detail = options.get("line_detail") or "standard"
-                    if detail not in LINE_DETAILS:
-                        raise ValueError("Unknown line drawing detail.")
-                    line = {"line_drawing": bool(options.get("line_drawing")), "line_detail": detail,
-                            "line_width": int(number(options.get("line_width") or 2, 1, 3, "Line width"))}
+                    style = options.get("line_style") or "canny"
+                    if style not in LINE_STYLES:
+                        raise ValueError("Unknown line drawing style.")
+                    line = {"line_drawing": bool(options.get("line_drawing")), "line_style": style}
                     self.json_response({"job": start(export_job, key, configs, str(options.get("device", "cpu")),
                                                      swap, audio, rate, line)}, status=202)
                 elif route == "/api/clear-cache":

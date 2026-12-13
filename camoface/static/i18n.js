@@ -165,8 +165,6 @@ Frames per second of the anonymized video. Above the analysis FPS, positions in 
 Include audio|音声を含める|包含音频|음성 포함|Incluir audio
 Anonymize the voice|声を匿名化|匿名化声音|목소리 익명화|Anonimizar la voz
 Shift the pitch of the voice|声の高さ（ピッチ）を変えます|改变声音的音高|목소리 높낮이(피치)를 바꿉니다|Cambia el tono de la voz
-Line drawing of the whole frame|画面全体を線画にする|整个画面转为线稿|화면 전체를 선화로|Todo el fotograma como dibujo de líneas
-After each person's anonymization, turn every frame into black edges on white.|人物ごとの匿名化のあとで、フレーム全体を白地に黒い線の線画にします。|在逐人匿名化之后，把整个画面变成白底黑线的线稿。|인물별 익명화 뒤에 화면 전체를 흰 바탕에 검은 선의 선화로 만듭니다.|Tras anonimizar a cada persona, convierte cada fotograma en líneas negras sobre blanco.
 The end must be after the start.|終了は開始より後にしてください。|结束必须晚于开始。|끝은 시작보다 뒤여야 합니다.|El fin debe ser posterior al inicio.
 Range|範囲|范围|범위|Rango
 {start}–{end} s|{start}〜{end} 秒|{start}–{end} 秒|{start}–{end}초|{start}–{end} s
@@ -176,13 +174,14 @@ No limit|制限なし|不限制|제한 없음|Sin límite
 How far a face may turn left or right and still be swapped. Empty means no limit (default).|顔が左右に何度まで向いていても入れ替えるか。空欄なら制限なし（既定）。|人脸左右转动多少度以内仍进行替换。留空表示不限制（默认）。|얼굴이 좌우로 몇 도까지 돌아가도 교체할지. 비워 두면 제한 없음(기본값).|Cuánto puede girar la cara a izquierda o derecha y seguir cambiándose. Vacío: sin límite (por defecto).
 How far a face may look up or down and still be swapped. Empty means no limit (default).|顔が上下に何度まで向いていても入れ替えるか。空欄なら制限なし（既定）。|人脸上下转动多少度以内仍进行替换。留空表示不限制（默认）。|얼굴이 위아래로 몇 도까지 향해도 교체할지. 비워 두면 제한 없음(기본값).|Cuánto puede mirar la cara arriba o abajo y seguir cambiándose. Vacío: sin límite (por defecto).
 Image size for face detection, used by Analyze people. Raise it when faces are small in the frame.|顔検出に使う画像サイズです。「人物を解析」で使われます。画面内の顔が小さいときは大きくしてください。|人脸检测使用的图像尺寸，在“分析人物”时使用。画面中人脸较小时请调大。|얼굴 검출에 쓰는 이미지 크기로, ‘인물 분석’에 사용됩니다. 화면 속 얼굴이 작을 때는 키우세요.|Tamaño de imagen para detectar caras, usado en Analizar personas. Súbelo si las caras salen pequeñas.
-Detail|細かさ|细节|세밀함|Detalle
-Fine|細かい|细|세밀|Fino
-Standard|標準|标准|표준|Estándar
-Coarse|粗い|粗|거침|Grueso
-Line width|太さ|线宽|굵기|Grosor
-Thickness of the lines|線の太さ|线条的粗细|선의 굵기|Grosor de las líneas
-How many lines are drawn. Coarse keeps mainly outlines, which leaves less of a face.|どれだけ細かく線を描くかです。粗いほど主な輪郭だけになり、顔の特徴が残りにくくなります。|绘制线条的细致程度。越粗越只保留主要轮廓，脸部特征越不易保留。|선을 얼마나 세밀하게 그릴지입니다. 거칠수록 주요 윤곽만 남아 얼굴 특징이 덜 남습니다.|Cuántas líneas se dibujan. Grueso deja sobre todo contornos y conserva menos de la cara.
+Line drawing|線画にする|转为线稿|선화로 만들기|Dibujo de líneas
+After each person's anonymization, turn every frame into black lines on white.|人物ごとの匿名化のあとで、フレームを白地に黒い線の線画にします。|在逐人匿名化之后，把每一帧变成白底黑线的线稿。|인물별 익명화 뒤에 프레임을 흰 바탕에 검은 선의 선화로 만듭니다.|Tras anonimizar a cada persona, convierte cada fotograma en líneas negras sobre blanco.
+Style|種類|类型|종류|Estilo
+Canny draws the edges of the whole frame and is fast. TEED and Informative Drawings are learned models that keep gaze and expression; they draw only around the people (the rest is white), download their model on first use, and are slow without a GPU.|Canny は画面全体の輪郭を描き、速く処理できます。TEED と Informative Drawings は学習済みのモデルで、視線や表情が残ります。人物の周りだけを線画にし（ほかは白）、初回にモデルをダウンロードします。GPU がないと時間がかかります。|Canny 描绘整个画面的边缘，速度快。TEED 和 Informative Drawings 是训练好的模型，能保留视线和表情；只在人物周围绘制线条（其余为白色），首次使用时下载模型，没有 GPU 时较慢。|Canny는 화면 전체의 윤곽을 그리며 빠릅니다. TEED와 Informative Drawings는 학습된 모델로 시선과 표정이 남습니다. 인물 주변만 선화로 만들고(나머지는 흰색), 처음 쓸 때 모델을 내려받으며, GPU가 없으면 오래 걸립니다.|Canny dibuja los bordes de todo el fotograma y es rápido. TEED e Informative Drawings son modelos entrenados que conservan la mirada y la expresión; solo dibujan alrededor de las personas (el resto queda en blanco), descargan su modelo la primera vez y son lentos sin GPU.
+Loading the line drawing model|線画のモデルを読み込み中|正在加载线稿模型|선화 모델을 불러오는 중|Cargando el modelo de dibujo de líneas
+Downloading the line drawing model {percent}%|線画のモデルをダウンロード中 {percent}%|正在下载线稿模型 {percent}%|선화 모델 다운로드 중 {percent}%|Descargando el modelo de dibujo de líneas {percent} %
+The line drawing runs on the CPU, which can take a long time.|線画は CPU で処理するため、時間がかかることがあります。|线稿在 CPU 上处理，可能需要较长时间。|선화를 CPU에서 처리하므로 오래 걸릴 수 있습니다.|El dibujo de líneas se procesa en la CPU y puede tardar mucho.
+The downloaded line drawing model is damaged. Try again.|ダウンロードした線画のモデルが壊れています。もう一度試してください。|下载的线稿模型已损坏，请重试。|내려받은 선화 모델이 손상되었습니다. 다시 시도하세요.|El modelo de dibujo de líneas descargado está dañado. Inténtalo de nuevo.
 `.trim().split('\n');
 
 const dictionary = new Map(messages.map(line => {

@@ -34,7 +34,7 @@ TEXT = {
         "mode": "Face swap, mosaic, blackout or no processing", "face": "Pick the face to put in",
         "all": "Set everyone at once",
         "efps": "Output rate; frames in between are interpolated", "audio": "Keep the audio, anonymize the voice",
-        "line": "Turn the whole frame into a line drawing", "detail": "Detail and width of the lines", "export": "Write the anonymized video",
+        "line": "Turn the frames into a line drawing", "detail": "Kind of line drawing (Canny, TEED, Informative Drawings)", "export": "Write the anonymized video",
         "result": "Preview and download the result",
     },
     "ja": {
@@ -45,7 +45,7 @@ TEXT = {
         "mode": "顔の入れ替え・モザイク・黒塗り・処理しない", "face": "入れる顔を選ぶ",
         "all": "全員をまとめて設定",
         "efps": "出力の FPS。間のフレームは補間", "audio": "音声を残す・声を匿名化する",
-        "line": "画面全体を線画にする", "detail": "線の細かさと太さ", "export": "匿名化した動画を書き出す",
+        "line": "フレームを線画にする", "detail": "線画の種類（Canny・TEED・Informative Drawings）", "export": "匿名化した動画を書き出す",
         "result": "結果を確認してダウンロード",
     },
     "zh": {
@@ -56,7 +56,7 @@ TEXT = {
         "mode": "换脸、马赛克、涂黑或不处理", "face": "选择要换入的人脸",
         "all": "一次设置所有人",
         "efps": "输出帧率；中间的帧会被插值", "audio": "保留音频、匿名化声音",
-        "line": "把整个画面转为线稿", "detail": "线条的细节和粗细", "export": "输出匿名化后的视频",
+        "line": "把画面转为线稿", "detail": "线稿的类型（Canny、TEED、Informative Drawings）", "export": "输出匿名化后的视频",
         "result": "预览并下载结果",
     },
     "es": {
@@ -67,7 +67,7 @@ TEXT = {
         "mode": "Cambio de cara, mosaico, tapar en negro o no procesar", "face": "Elige la cara que se pondrá",
         "all": "Ajusta a todas las personas a la vez",
         "efps": "FPS de salida; los fotogramas intermedios se interpolan", "audio": "Conserva el audio, anonimiza la voz",
-        "line": "Convierte todo el fotograma en dibujo de líneas", "detail": "Detalle y grosor de las líneas", "export": "Escribe el vídeo anonimizado",
+        "line": "Convierte los fotogramas en dibujo de líneas", "detail": "Tipo de dibujo (Canny, TEED, Informative Drawings)", "export": "Escribe el vídeo anonimizado",
         "result": "Previsualiza y descarga el resultado",
     },
 }
@@ -78,7 +78,7 @@ STEPS = [
     [(["#rangeStart", "#endHere"], "range"), (["#analysisFps"], "fps"), (["#analyze"], "analyze"), ([".person"], "cards")],
     [([".person select"], "mode"), ([".face-pick"], "face"), (["#allMode"], "all")],
     [(["#exportFps"], "efps"), (["#audioInclude", "#audioAnonymize"], "audio"),
-     (["#lineDrawing"], "line"), (["#lineDetail", "#lineWidth"], "detail"), (["#export"], "export"),
+     (["#lineDrawing"], "line"), (["#lineStyle"], "detail"), (["#export"], "export"),
      (["#resultPreview", "#download"], "result")],
 ]
 

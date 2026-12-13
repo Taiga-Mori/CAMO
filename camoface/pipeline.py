@@ -18,6 +18,7 @@ import numpy as np
 
 import bisect
 
+from .lineart import DEFAULT_LINE_STYLE, LINE_STYLES, LineArt
 from .models import FACE_DETECTOR, ffmpeg_exe, model_file
 
 # progress(value 0..1, message template, parameters); it may raise to cancel the work.
@@ -382,20 +383,6 @@ class FrameReader:
         self.capture.release()
 
 
-# 線画の細かさ：Canny の閾値（低い・高い）。低いほど細かい線まで出る
-LINE_DETAILS = {"fine": (20, 60), "standard": (40, 120), "coarse": (80, 200)}
-
-
-def line_art(frame: np.ndarray, detail: str = "standard", width: int = 2) -> None:
-    """フレームを白地に黒い線の線画にする（その場で書き換える）。width は線の太さ（px）。"""
-    low, high = LINE_DETAILS.get(detail, LINE_DETAILS["standard"])
-    gray = cv2.GaussianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (5, 5), 0)
-    edges = cv2.Canny(gray, low, high)
-    if width > 1:
-        edges = cv2.dilate(edges, np.ones((int(width), int(width)), np.uint8))
-    frame[:] = cv2.cvtColor(255 - edges, cv2.COLOR_GRAY2BGR)
-
-
 def summary(analysis: dict) -> dict:
     """The analysis without its per-frame data, for the interface."""
     # 画面には解析したフレーム数だけを渡す（フレームごとの結果は重いので送らない）
@@ -427,6 +414,31 @@ def face_region(bbox: list[float], keypoints: list[list[float]], frame_shape) ->
     fx1 = max(0, min(int(fx1), frame_w - 1))
     fy1 = max(0, min(int(fy1), frame_h - 1))
     return fx1, fy1, max(fx1 + 1, min(int(fx2), frame_w)), max(fy1 + 1, min(int(fy2), frame_h))
+
+
+def face_box_region(face_bbox: list[float], frame_shape) -> tuple[int, int, int, int]:
+    """顔検出の枠を、髪・耳・あごの下まで入るように広げた範囲。"""
+    frame_h, frame_w = frame_shape[:2]
+    x1, y1, x2, y2 = face_bbox
+    width, height = max(1.0, x2 - x1), max(1.0, y2 - y1)
+    fx1, fx2 = x1 - width * 0.45, x2 + width * 0.45
+    fy1, fy2 = y1 - height * 0.35, y2 + height * 0.2
+    fx1 = max(0, min(int(fx1), frame_w - 1))
+    fy1 = max(0, min(int(fy1), frame_h - 1))
+    return fx1, fy1, max(fx1 + 1, min(int(fx2), frame_w)), max(fy1 + 1, min(int(fy2), frame_h))
+
+
+def hide_region(detection: dict, frame_shape) -> tuple[int, int, int, int]:
+    """モザイク・黒塗りの範囲。顔が見つかっていれば顔の枠から、なければ姿勢のキーポイントから決める。"""
+    estimated = face_region(detection["bbox"], detection.get("keypoints", []), frame_shape)
+    face = detection.get("face")
+    if face and face.get("bbox"):
+        # 別の人の顔を取り違えていると本人の顔が出てしまうので、顔の中心が推定した頭の範囲にあるときだけ使う
+        center_x = (face["bbox"][0] + face["bbox"][2]) / 2
+        center_y = (face["bbox"][1] + face["bbox"][3]) / 2
+        if estimated[0] <= center_x <= estimated[2] and estimated[1] <= center_y <= estimated[3]:
+            return face_box_region(face["bbox"], frame_shape)
+    return estimated
 
 
 def blackout(frame: np.ndarray, region) -> None:
@@ -503,7 +515,7 @@ class Anonymizer:
             mode = config.get("mode", "none")
             if mode == "none":
                 continue
-            region = face_region(detection["bbox"], detection.get("keypoints", []), frame.shape)
+            region = hide_region(detection, frame.shape)
             if mode == "mosaic":
                 mosaic(frame, region, int(config.get("mosaic_blocks", 14)))
             elif mode == "blackout":
@@ -582,12 +594,12 @@ def encode(rendered: Path, source: Path, target: Path, fps: float, audio: str, s
 
 def export(analysis_path: Path, track_configs: dict[str, dict], output_dir: Path, models_dir: Path,
            device: str, swap: SwapSettings, audio: str = "keep", progress: Progress = None,
-           warn: Warn = None, fps: float | None = None, line_drawing: bool = False, line_detail: str = "standard",
-           line_width: int = 2) -> tuple[Path, dict]:
+           warn: Warn = None, fps: float | None = None, line_drawing: bool = False,
+           line_style: str = DEFAULT_LINE_STYLE) -> tuple[Path, dict]:
     """匿名化した動画か画像を書き出す。そのパスと、入れ替え・黒塗りの回数を返す。
 
     動画は解析した範囲だけを、fps（解析の fps 以下）で書き出す。出力に使うのは匿名化したフレームだけ。
-    line_drawing なら、人物ごとの匿名化のあとで全体を白地に黒い線の線画にする。
+    line_drawing なら、人物ごとの匿名化のあとで全体を白地に黒い線の線画にする（line_style は LINE_STYLES のどれか）。
     """
     analysis = load_analysis(analysis_path)
     source = Path(analysis["media"]["path"])
@@ -601,14 +613,28 @@ def export(analysis_path: Path, track_configs: dict[str, dict], output_dir: Path
                             bool(analysis.get("faces_detected")))
     anonymizer.prepare()
     anonymizer.progress = progress
+    lines = None
+    if line_drawing:
+        if line_style not in LINE_STYLES:
+            raise ValueError("Unknown line drawing style.")
+        line_device = device
+        if line_style != "canny":
+            line_device = resolve_torch_device(device)
+            if line_device == "cpu" and warn:
+                warn("The line drawing runs on the CPU, which can take a long time.")
+            report(progress, 0.0, "Loading the line drawing model")
+        lines = LineArt(line_style, models_dir, line_device, lambda value: report(
+            progress, 0.0, "Downloading the line drawing model {percent}%", percent=round(value * 100)))
+        lines.prepare()
 
     if analysis["media"]["kind"] == "image":
         frame = cv2.imread(str(source), cv2.IMREAD_COLOR)
         if frame is None:
             raise RuntimeError(f"Could not open image: {source}")
-        anonymizer.apply(frame, analysis["frames"][0]["detections"])
-        if line_drawing:
-            line_art(frame, line_detail, line_width)
+        detections = analysis["frames"][0]["detections"]
+        anonymizer.apply(frame, detections)
+        if lines is not None:
+            lines.apply(frame, detections)
         suffix = source.suffix.lower() if source.suffix.lower() in IMAGE_SUFFIXES else ".png"
         target = output_path(output_dir, source, suffix)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -651,8 +677,8 @@ def export(analysis_path: Path, track_configs: dict[str, dict], output_dir: Path
                 frame[:] = 0  # 誰も検出されなかったフレームは、念のため全体を隠す
             else:
                 anonymizer.apply(frame, payload["detections"])
-            if line_drawing:
-                line_art(frame, line_detail, line_width)
+            if lines is not None:
+                lines.apply(frame, payload["detections"])
             writer.write(frame)
             report(progress, 0.05 + 0.85 * done / total, "Anonymizing frames {done}/{total}", done=done, total=total)
         reader.release()
