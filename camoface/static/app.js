@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const settingsKey = 'camo-settings';
 const defaults = {
   version: 4, device: '', poseModel: 'n', swapModel: 'hyperswap_1a_256', swapPath: '', maxYaw: '', maxPitch: '',
-  detectSize: 1280, audio: 'keep', analysisFps: 10, exportFps: 10, lineDrawing: false, lineStyle: 'canny',
+  detectSize: 1280, audio: 'keep', analysisFps: 10, exportFps: 10, lineDrawing: false, lineStyle: 'canny', lineBackground: false, pitch: 0,
   tracking: {tracker: 'bytetrack', conf: .25, iou: .45, imgsz: 640, track_high_thresh: .5, track_low_thresh: .1,
              new_track_thresh: .6, track_buffer: 30, match_thresh: .8},
 };
@@ -470,9 +470,9 @@ $('export').onclick = async () => {
     renderWarnings();
     $('result').hidden = true;
     const {job} = await post('/api/export', {
-      id: media.id, tracks: people, device: currentDevice(), audio: audioChoice(),
+      id: media.id, tracks: people, device: currentDevice(), audio: audioChoice(), pitch: pitchChoice(),
       fps: media.kind === 'video' ? Number($('exportFps').value) || null : null, line_drawing: $('lineDrawing').checked,
-      line_style: $('lineStyle').value,
+      line_style: $('lineStyle').value, line_background: $('lineBackground').checked,
       swap: {model: settings.swapModel, model_path: settings.swapPath, max_yaw: settings.maxYaw,
              max_pitch: settings.maxPitch, detect_size: settings.detectSize},
     });
@@ -488,7 +488,9 @@ $('export').onclick = async () => {
     if (notFound) warnings.push(tr('{count} faces to swap were not found and were blacked out.', {count: notFound}));
     if (notFrontal) warnings.push(tr('{count} faces were turned too far to swap and were blacked out.', {count: notFrontal}));
     renderWarnings(warnings);
-    status('Saved.');
+    const semitones = output.stats.pitch_semitones;
+    if (semitones == null) status('Saved.');
+    else status('Saved. The voice was shifted by {semitones} semitones.', {semitones: (semitones > 0 ? '+' : '') + semitones});
   } catch (error) {
     status(() => error.message, null, !error.cancelled);
     renderWarnings(error.warnings || []);
@@ -499,20 +501,30 @@ $('export').onclick = async () => {
 };
 
 // 音声：含めない（削除）・そのまま・声を匿名化（ピッチを変える）
-const audioChoice = () => !$('audioInclude').checked ? 'remove' : $('audioAnonymize').checked ? 'shift' : 'keep';
+// 声の高さのスライダーが 0（真ん中）なら声はそのまま、それ以外ならその半音数だけ変える
+const audioChoice = () => !$('audioInclude').checked ? 'remove' : Number($('pitchShift').value) ? 'shift' : 'keep';
+const pitchChoice = () => audioChoice() === 'shift' ? Number($('pitchShift').value) : null;
+const pitchText = value => !value ? tr('Unchanged') : tr('{semitones} semitones', {semitones: (value > 0 ? '+' : '') + value});
+$('pitchShift').oninput = () => { $('pitchValue').textContent = pitchText(Number($('pitchShift').value)); };
 function fillAudio() {
   $('audioInclude').checked = settings.audio !== 'remove';
-  $('audioAnonymize').checked = settings.audio === 'shift';
-  $('audioAnonymize').disabled = !$('audioInclude').checked;
+  $('pitchShift').value = String(Number(settings.pitch) || 0);
+  $('pitchShift').disabled = !$('audioInclude').checked;
+  $('pitchValue').textContent = pitchText(Number($('pitchShift').value));
   $('lineDrawing').checked = !!settings.lineDrawing;
   $('lineStyle').value = ['canny', 'teed', 'informative'].includes(settings.lineStyle) ? settings.lineStyle : 'canny';
   $('lineStyle').disabled = !settings.lineDrawing;
+  // Canny は常に画面全体を描くので、背景のチェックは学習済みモデルのときだけ使える
+  $('lineBackground').checked = !!settings.lineBackground;
+  $('lineBackground').disabled = !settings.lineDrawing || $('lineStyle').value === 'canny';
 }
-for (const id of ['audioInclude', 'audioAnonymize', 'lineDrawing', 'lineStyle']) {
+for (const id of ['audioInclude', 'pitchShift', 'lineDrawing', 'lineStyle', 'lineBackground']) {
   $(id).onchange = () => {
     settings.audio = audioChoice();
     settings.lineDrawing = $('lineDrawing').checked;
     settings.lineStyle = $('lineStyle').value;
+    settings.lineBackground = $('lineBackground').checked;
+    settings.pitch = Number($('pitchShift').value);
     saveSettings();
     fillAudio();
   };

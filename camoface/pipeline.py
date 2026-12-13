@@ -4,9 +4,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import hashlib
 import json
-import math
 import os
-import random
 import shutil
 import subprocess
 import tempfile
@@ -560,9 +558,10 @@ def has_audio(path: Path) -> bool:
 
 
 def encode(rendered: Path, source: Path, target: Path, fps: float, audio: str, start: float = 0.0,
-           duration: float | None = None) -> None:
+           duration: float | None = None, semitones: float | None = None) -> float | None:
     """H.264 の動画（どのブラウザでも再生できる）に、元の音声の start から duration 秒を付ける。
-    音声はそのまま・ピッチ変更・削除のどれか。"""
+    音声はそのまま・ピッチ変更・削除のどれか。ピッチ変更では semitones 半音だけ声の高さを変え、
+    変えた量を返す。"""
     command = [ffmpeg_exe(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(rendered)]
     with_audio = audio != "remove" and has_audio(source)
     if with_audio:
@@ -572,9 +571,8 @@ def encode(rendered: Path, source: Path, target: Path, fps: float, audio: str, s
             command += ["-t", f"{duration:.3f}"]
         command += ["-i", str(source)]
         if audio == "shift":
-            semitones = random.uniform(-1.5, 1.5)
-            if abs(semitones) < 0.35:
-                semitones = math.copysign(0.35, semitones or 1)
+            if not semitones:
+                raise ValueError("Choose how far to shift the voice.")
             ratio = 2 ** (semitones / 12)
             command += ["-filter_complex", f"[1:a]aresample=44100,asetrate=44100*{ratio:.6f},"
                                            f"aresample=44100,atempo={1 / ratio:.6f}[a]", "-map", "0:v:0", "-map", "[a]"]
@@ -590,16 +588,20 @@ def encode(rendered: Path, source: Path, target: Path, fps: float, audio: str, s
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode != 0:
         raise RuntimeError("FFmpeg could not encode the video: " + result.stderr.strip()[-400:])
+    return semitones if with_audio and audio == "shift" else None
 
 
 def export(analysis_path: Path, track_configs: dict[str, dict], output_dir: Path, models_dir: Path,
            device: str, swap: SwapSettings, audio: str = "keep", progress: Progress = None,
            warn: Warn = None, fps: float | None = None, line_drawing: bool = False,
-           line_style: str = DEFAULT_LINE_STYLE) -> tuple[Path, dict]:
+           line_style: str = DEFAULT_LINE_STYLE, line_background: bool = False,
+           pitch: float | None = None) -> tuple[Path, dict]:
     """匿名化した動画か画像を書き出す。そのパスと、入れ替え・黒塗りの回数を返す。
 
     動画は解析した範囲だけを、fps（解析の fps 以下）で書き出す。出力に使うのは匿名化したフレームだけ。
     line_drawing なら、人物ごとの匿名化のあとで全体を白地に黒い線の線画にする（line_style は LINE_STYLES のどれか）。
+    学習済みモデルの線画は人物の周りだけを描き、line_background なら背景も描く。
+    audio が shift なら、声の高さを pitch 半音だけ変える。変えた量は stats の pitch_semitones。
     """
     analysis = load_analysis(analysis_path)
     source = Path(analysis["media"]["path"])
@@ -624,7 +626,8 @@ def export(analysis_path: Path, track_configs: dict[str, dict], output_dir: Path
                 warn("The line drawing runs on the CPU, which can take a long time.")
             report(progress, 0.0, "Loading the line drawing model")
         lines = LineArt(line_style, models_dir, line_device, lambda value: report(
-            progress, 0.0, "Downloading the line drawing model {percent}%", percent=round(value * 100)))
+            progress, 0.0, "Downloading the line drawing model {percent}%", percent=round(value * 100)),
+            background=line_background)
         lines.prepare()
 
     if analysis["media"]["kind"] == "image":
@@ -684,7 +687,9 @@ def export(analysis_path: Path, track_configs: dict[str, dict], output_dir: Path
         reader.release()
         writer.release()
         report(progress, 0.92, "Encoding the video")
-        encode(rendered, source, target, out_fps, audio, span["start"], duration)
+        shifted = encode(rendered, source, target, out_fps, audio, span["start"], duration, pitch)
+        if shifted is not None:
+            anonymizer.stats["pitch_semitones"] = round(shifted, 2)
     finally:
         reader.release()
         writer.release()

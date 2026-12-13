@@ -1,6 +1,7 @@
 """線画：Canny（エッジ検出）と、学習済みの2つのモデル（TEED、Informative Drawings）。
 
-学習済みモデルは人物の枠（少し広げたもの）の中だけで推論し、枠の外は白にする。
+学習済みモデルは、既定では人物の枠（少し広げたもの）の中だけで推論し、枠の外は白にする。
+background なら画面全体（背景も）を描く。
 重みは初回に作者の配布元からダウンロードする（CAMO には含めない）。
 
 モデルの定義は次のコードを書き写したもの（どちらも MIT License）。
@@ -242,10 +243,11 @@ class LineArt:
     """線画を描く。学習済みモデルは最初に使うときに読み込む。"""
 
     def __init__(self, style: str, models_dir: Path, device: str = "cpu",
-                 progress: Callable[[float], None] | None = None):
+                 progress: Callable[[float], None] | None = None, background: bool = False):
         if style not in LINE_STYLES:
             raise ValueError(f"Unknown line drawing style: {style}")
         self.style, self.models_dir, self.device, self.progress = style, Path(models_dir), device, progress
+        self.background = background  # True なら人物の周りだけでなく画面全体を描く
         self.net = None
 
     def _load(self):
@@ -297,7 +299,12 @@ class LineArt:
         if self.net is None:
             self._load()
         scale = min(1.0, DETECT_SHORT_SIDE / max(1, min(frame.shape[:2])))
-        canvas = np.full(frame.shape[:2], 255, np.uint8)  # 人物の枠の外は白
-        for x1, y1, x2, y2 in person_regions(detections, frame.shape):
+        height, width = frame.shape[:2]
+        if self.background:
+            regions = [(0, 0, width, height)]
+        else:
+            regions = person_regions(detections, frame.shape)
+        canvas = np.full((height, width), 255, np.uint8)  # 描かない所は白
+        for x1, y1, x2, y2 in regions:
             canvas[y1:y2, x1:x2] = self._lines(frame[y1:y2, x1:x2], scale)
         frame[:] = cv2.cvtColor(canvas, cv2.COLOR_GRAY2BGR)

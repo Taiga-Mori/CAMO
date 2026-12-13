@@ -147,12 +147,12 @@ def run(args, open_browser=False, on_ready=None, on_stop=None):
             track["thumbnail"] = serve(Path(track["thumbnail"]))
         return data
 
-    def export_job(progress, warn, key, configs, device, swap, audio, fps, line):
+    def export_job(progress, warn, key, configs, device, swap, audio, fps, line, pitch):
         item = media[key]
         if item["analysis"] is None:
             raise ValueError("Analyze the people first.")
         target, stats = export(item["analysis"], configs, item["output_dir"], WORK / "models", device, swap,
-                               audio, progress, warn, fps=fps, **line)
+                               audio, progress, warn, fps=fps, pitch=pitch, **line)
         return {"name": target.name, "path": str(target), "url": serve(target),
                 "kind": "image" if is_image(target) else "video", "stats": stats}
 
@@ -384,14 +384,19 @@ def run(args, open_browser=False, on_ready=None, on_stop=None):
                     audio = options.get("audio", "keep")
                     if audio not in {"keep", "shift", "remove"}:
                         raise ValueError("Unknown audio option.")
+                    pitch = options.get("pitch")  # 声の高さを変える量（半音）。shift のときに使う
+                    pitch = None if pitch in (None, "") else number(pitch, -12, 12, "Pitch shift")
+                    if audio == "shift" and not pitch:
+                        raise ValueError("Choose how far to shift the voice.")
                     rate = options.get("fps")
                     rate = None if rate in (None, "") else number(rate, 0.1, 240, "Anonymization FPS")
                     style = options.get("line_style") or "canny"
                     if style not in LINE_STYLES:
                         raise ValueError("Unknown line drawing style.")
-                    line = {"line_drawing": bool(options.get("line_drawing")), "line_style": style}
+                    line = {"line_drawing": bool(options.get("line_drawing")), "line_style": style,
+                            "line_background": bool(options.get("line_background"))}
                     self.json_response({"job": start(export_job, key, configs, str(options.get("device", "cpu")),
-                                                     swap, audio, rate, line)}, status=202)
+                                                     swap, audio, rate, line, pitch)}, status=202)
                 elif route == "/api/clear-cache":
                     key = self.read_json()["id"]
                     item = media.get(key)

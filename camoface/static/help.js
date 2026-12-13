@@ -126,32 +126,32 @@ const topics = {
     title: {en: 'Anonymize', ja: '匿名化', zh: '匿名化', ko: '익명화', es: 'Anonimizar'},
     body: {
       en: `<ul><li><b>FPS</b> is the frame rate of the anonymized video, which contains only anonymized frames. Default 10. Above the analysis FPS, the positions of people and faces in between are interpolated.</li>
-<li><b>Include audio</b> keeps the sound of the range; <b>Anonymize the voice</b> shifts its pitch.</li>
-<li><b>Line drawing</b> turns every frame into black lines on white after each person's anonymization. <b>Style</b>: <b>Canny</b> draws the edges of the whole frame and is fast. <b>TEED</b> (clean outlines) and <b>Informative Drawings</b> (sketch-like, more detail) are learned models that keep gaze and expression; they draw only around the people, leave the rest white, download their model on first use, and are slow without a GPU. Faces stay recognizable to some degree, so combine it with face swap or mosaic.</li>
+<li><b>Include audio</b> keeps the sound of the range; the <b>Voice pitch</b> slider raises the voice (right) or lowers it (left) by up to 12 semitones to make it harder to recognize; in the middle (0) the voice is left unchanged. The whole voice is resampled, so its timbre changes with the pitch.</li>
+<li><b>Line drawing</b> turns every frame into black lines on white after each person's anonymization. <b>Style</b>: <b>Canny</b> draws the edges of the whole frame and is fast. <b>TEED</b> (clean outlines) and <b>Informative Drawings</b> (sketch-like, more detail) are learned models that keep gaze and expression; they draw only around the people and leave the rest white (<b>Background too</b> draws the whole frame, so the surroundings stay visible, but takes longer), download their model on first use, and are slow without a GPU. Faces stay recognizable to some degree, so combine it with face swap or mosaic.</li>
 <li>The summary shows the frames, the people found, the gaps filled between detections and the frames that are blacked out because nobody was found.</li>
 <li>After anonymizing, check the result. Warnings tell how often a face could not be swapped and was blacked out instead.</li>
 <li><b>Finish and clear cache</b> deletes the analysis results and any uploaded copy. The anonymized file is kept.</li></ul>`,
       ja: `<ul><li><b>FPS</b> は匿名化した動画の1秒あたりのフレーム数です。動画には匿名化したフレームだけを使います。既定は 10。解析の FPS より大きいときは、間のフレームの人物と顔の位置を補間します。</li>
-<li><b>音声を含める</b>で範囲内の音声を残し、<b>声を匿名化</b>で声の高さを変えます。</li>
-<li><b>線画にする</b>と、人物ごとの匿名化のあとで、全フレームを白地に黒い線の線画にします。<b>種類</b>：<b>Canny</b> は画面全体の輪郭を描き、速く処理できます。<b>TEED</b>（すっきりした輪郭）と <b>Informative Drawings</b>（スケッチ風で細かい）は学習済みのモデルで、視線や表情が残ります。人物の周りだけを線画にしてほかは白にし、初回にモデルをダウンロードします。GPU がないと時間がかかります。顔はある程度見分けられるので、顔の入れ替えやモザイクと組み合わせてください。</li>
+<li><b>音声を含める</b>で範囲内の音声を残し、<b>声の高さ</b>のスライダーを右に動かすと高く、左に動かすと低くなり、誰の声か分かりにくくなります（最大 12 半音）。真ん中（0）では声を変えません。声全体をリサンプリングするので、高さと一緒に声質も変わります。</li>
+<li><b>線画にする</b>と、人物ごとの匿名化のあとで、全フレームを白地に黒い線の線画にします。<b>種類</b>：<b>Canny</b> は画面全体の輪郭を描き、速く処理できます。<b>TEED</b>（すっきりした輪郭）と <b>Informative Drawings</b>（スケッチ風で細かい）は学習済みのモデルで、視線や表情が残ります。人物の周りだけを線画にしてほかは白にします（<b>背景も描く</b>をオンにすると画面全体を描くので、周りの様子も残りますが、時間が長くかかります）。初回にモデルをダウンロードします。GPU がないと時間がかかります。顔はある程度見分けられるので、顔の入れ替えやモザイクと組み合わせてください。</li>
 <li>概要には、フレーム数、見つかった人物の数、検出の途切れを補完した数、人物が見つからず黒にしたフレーム数を表示します。</li>
 <li>匿名化したら結果を確認してください。顔を入れ替えられず黒塗りにした回数は警告に表示されます。</li>
 <li><b>完了してキャッシュを削除</b>で、解析結果とアップロードしたコピーを削除します。匿名化したファイルは残ります。</li></ul>`,
       zh: `<ul><li><b>FPS</b> 是匿名化视频的帧率，视频只使用匿名化后的帧。默认 10。高于分析 FPS 时，中间帧的人物和人脸位置会被插值。</li>
-<li><b>包含音频</b>保留该范围的声音，<b>匿名化声音</b>会改变音高。</li>
-<li><b>转为线稿</b>会在逐人匿名化之后，把所有帧变成白底黑线。<b>类型</b>：<b>Canny</b> 描绘整个画面的边缘，速度快。<b>TEED</b>（干净的轮廓）和 <b>Informative Drawings</b>（素描风格，更细致）是训练好的模型，能保留视线和表情；只在人物周围绘制，其余为白色，首次使用时下载模型，没有 GPU 时较慢。脸部仍可在一定程度上被辨认，请与换脸或马赛克一起使用。</li>
+<li><b>包含音频</b>保留该范围的声音，<b>声音音高</b>滑块向右升高声音、向左降低声音，使声音更难被认出（最多 12 个半音）；在中间（0）时不改变声音。整段声音会被重新采样，因此音色也会随音高一起改变。</li>
+<li><b>转为线稿</b>会在逐人匿名化之后，把所有帧变成白底黑线。<b>类型</b>：<b>Canny</b> 描绘整个画面的边缘，速度快。<b>TEED</b>（干净的轮廓）和 <b>Informative Drawings</b>（素描风格，更细致）是训练好的模型，能保留视线和表情；只在人物周围绘制，其余为白色（打开<b>也绘制背景</b>后绘制整个画面，周围环境也会保留，但耗时更长），首次使用时下载模型，没有 GPU 时较慢。脸部仍可在一定程度上被辨认，请与换脸或马赛克一起使用。</li>
 <li>概要显示帧数、找到的人数、补全的检测间隔数，以及因未检测到人而涂黑的帧数。</li>
 <li>匿名化后请检查结果。警告会显示有多少次无法换脸而改为涂黑。</li>
 <li><b>完成并清除缓存</b>会删除分析结果和上传的副本，匿名化后的文件会保留。</li></ul>`,
       ko: `<ul><li><b>FPS</b>는 익명화한 동영상의 프레임 수이며, 동영상에는 익명화한 프레임만 씁니다. 기본값 10. 분석 FPS보다 크면 사이 프레임의 인물과 얼굴 위치를 보간합니다.</li>
-<li><b>음성 포함</b>으로 범위의 소리를 남기고, <b>목소리 익명화</b>로 음높이를 바꿉니다.</li>
-<li><b>선화로 만들기</b>는 인물별 익명화 뒤에 모든 프레임을 흰 바탕에 검은 선으로 만듭니다. <b>종류</b>: <b>Canny</b>는 화면 전체의 윤곽을 그리며 빠릅니다. <b>TEED</b>(깔끔한 윤곽)와 <b>Informative Drawings</b>(스케치풍, 더 세밀함)는 학습된 모델로 시선과 표정이 남습니다. 인물 주변만 그리고 나머지는 흰색으로 두며, 처음 쓸 때 모델을 내려받고, GPU가 없으면 오래 걸립니다. 얼굴을 어느 정도 알아볼 수 있으므로 얼굴 교체나 모자이크와 함께 쓰세요.</li>
+<li><b>음성 포함</b>으로 범위의 소리를 남기고, <b>목소리 높이</b> 슬라이더를 오른쪽으로 옮기면 높아지고 왼쪽으로 옮기면 낮아져 누구 목소리인지 알아보기 어려워집니다(최대 12반음). 가운데(0)에서는 목소리를 바꾸지 않습니다. 목소리 전체를 리샘플링하므로 높이와 함께 음색도 바뀝니다.</li>
+<li><b>선화로 만들기</b>는 인물별 익명화 뒤에 모든 프레임을 흰 바탕에 검은 선으로 만듭니다. <b>종류</b>: <b>Canny</b>는 화면 전체의 윤곽을 그리며 빠릅니다. <b>TEED</b>(깔끔한 윤곽)와 <b>Informative Drawings</b>(스케치풍, 더 세밀함)는 학습된 모델로 시선과 표정이 남습니다. 인물 주변만 그리고 나머지는 흰색으로 두며(<b>배경도 그리기</b>를 켜면 화면 전체를 그려 주변 모습도 남지만 시간이 더 걸립니다), 처음 쓸 때 모델을 내려받고, GPU가 없으면 오래 걸립니다. 얼굴을 어느 정도 알아볼 수 있으므로 얼굴 교체나 모자이크와 함께 쓰세요.</li>
 <li>요약에는 프레임 수, 찾은 인물 수, 검출 사이를 보간한 수, 인물이 없어 검게 만든 프레임 수가 표시됩니다.</li>
 <li>익명화한 뒤 결과를 확인하세요. 얼굴을 교체하지 못해 검게 가린 횟수는 경고로 표시됩니다.</li>
 <li><b>완료하고 캐시 삭제</b>는 분석 결과와 업로드한 사본을 삭제합니다. 익명화한 파일은 남습니다.</li></ul>`,
       es: `<ul><li><b>FPS</b> es la frecuencia del vídeo anonimizado, que solo contiene fotogramas anonimizados. Por defecto 10. Por encima de los FPS del análisis, las posiciones de personas y caras intermedias se interpolan.</li>
-<li><b>Incluir audio</b> conserva el sonido del rango; <b>Anonimizar la voz</b> cambia su tono.</li>
-<li><b>Dibujo de líneas</b> convierte cada fotograma en líneas negras sobre blanco tras anonimizar a cada persona. <b>Estilo</b>: <b>Canny</b> dibuja los bordes de todo el fotograma y es rápido. <b>TEED</b> (contornos limpios) e <b>Informative Drawings</b> (tipo boceto, más detalle) son modelos entrenados que conservan la mirada y la expresión; solo dibujan alrededor de las personas, dejan el resto en blanco, descargan su modelo la primera vez y son lentos sin GPU. Las caras siguen siendo reconocibles en parte; combínalo con cambio de cara o mosaico.</li>
+<li><b>Incluir audio</b> conserva el sonido del rango; el control <b>Tono de voz</b> sube la voz (derecha) o la baja (izquierda) hasta 12 semitonos para que sea más difícil de reconocer; en el centro (0) la voz no cambia. Se remuestrea toda la voz, así que el timbre cambia con el tono.</li>
+<li><b>Dibujo de líneas</b> convierte cada fotograma en líneas negras sobre blanco tras anonimizar a cada persona. <b>Estilo</b>: <b>Canny</b> dibuja los bordes de todo el fotograma y es rápido. <b>TEED</b> (contornos limpios) e <b>Informative Drawings</b> (tipo boceto, más detalle) son modelos entrenados que conservan la mirada y la expresión; solo dibujan alrededor de las personas y dejan el resto en blanco (<b>También el fondo</b> dibuja todo el fotograma, con el entorno visible, pero tarda más), descargan su modelo la primera vez y son lentos sin GPU. Las caras siguen siendo reconocibles en parte; combínalo con cambio de cara o mosaico.</li>
 <li>El resumen muestra los fotogramas, las personas encontradas, los huecos rellenados entre detecciones y los fotogramas en negro porque no se encontró a nadie.</li>
 <li>Tras anonimizar, revisa el resultado. Los avisos indican cuántas veces una cara no pudo cambiarse y se tapó en negro.</li>
 <li><b>Terminar y borrar la caché</b> elimina el análisis y la copia subida. El archivo anonimizado se conserva.</li></ul>`,

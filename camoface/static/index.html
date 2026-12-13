@@ -41,9 +41,10 @@
       <div class="panel-options">
         <label class="video-only" title="Frames per second of the anonymized video. Above the analysis FPS, positions in between are interpolated. Default 10." hidden>FPS<input id="exportFps" type="number" min="0.1" step="any"></label>
         <label class="check video-only" hidden><input id="audioInclude" type="checkbox">Include audio</label>
-        <label class="check video-only" title="Shift the pitch of the voice" hidden><input id="audioAnonymize" type="checkbox">Anonymize the voice</label>
+        <label class="video-only pitch" title="Drag right to raise the voice and left to lower it, by up to 12 semitones, to make it harder to recognize. In the middle (0) the voice is left unchanged." hidden>Voice pitch<input id="pitchShift" type="range" min="-12" max="12" step="0.5" value="0"><output id="pitchValue"></output></label>
         <label class="check" title="After each person's anonymization, turn every frame into black lines on white."><input id="lineDrawing" type="checkbox">Line drawing</label>
         <label title="Canny draws the edges of the whole frame and is fast. TEED and Informative Drawings are learned models that keep gaze and expression; they draw only around the people (the rest is white), download their model on first use, and are slow without a GPU.">Style<select id="lineStyle"><option value="canny">Canny</option><option value="teed">TEED</option><option value="informative">Informative Drawings</option></select></label>
+        <label class="check" title="TEED and Informative Drawings draw only around the people unless this is on; with it on, they draw the whole frame, so the surroundings stay visible. It takes longer. Canny always draws the whole frame."><input id="lineBackground" type="checkbox">Background too</label>
       </div>
       <div class="panel-body export-body">
         <dl id="summary" class="stats" hidden></dl>

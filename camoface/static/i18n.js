@@ -163,8 +163,6 @@ Use the preview's current position|プレビューの再生位置を使う|使�
 Frames per second to analyze, and to detect faces in. Fewer is faster. Default 10.|人物と顔を検出する1秒あたりのフレーム数です。少ないほど速くなります。既定は 10。|每秒用于检测人物和人脸的帧数。越少越快。默认 10。|1초에 인물과 얼굴을 검출할 프레임 수입니다. 적을수록 빠릅니다. 기본값 10.|Fotogramas por segundo en los que se detectan personas y caras. Menos es más rápido. Por defecto 10.
 Frames per second of the anonymized video. Above the analysis FPS, positions in between are interpolated. Default 10.|匿名化した動画の1秒あたりのフレーム数です。解析の FPS より大きいときは、間のフレームの位置を補間します。既定は 10。|匿名化视频的每秒帧数。高于分析 FPS 时，中间帧的位置会被插值。默认 10。|익명화한 동영상의 초당 프레임 수입니다. 분석 FPS보다 크면 사이 프레임의 위치를 보간합니다. 기본값 10.|Fotogramas por segundo del vídeo anonimizado. Por encima de los FPS del análisis, las posiciones intermedias se interpolan. Por defecto 10.
 Include audio|音声を含める|包含音频|음성 포함|Incluir audio
-Anonymize the voice|声を匿名化|匿名化声音|목소리 익명화|Anonimizar la voz
-Shift the pitch of the voice|声の高さ（ピッチ）を変えます|改变声音的音高|목소리 높낮이(피치)를 바꿉니다|Cambia el tono de la voz
 The end must be after the start.|終了は開始より後にしてください。|结束必须晚于开始。|끝은 시작보다 뒤여야 합니다.|El fin debe ser posterior al inicio.
 Range|範囲|范围|범위|Rango
 {start}–{end} s|{start}〜{end} 秒|{start}–{end} 秒|{start}–{end}초|{start}–{end} s
@@ -182,6 +180,15 @@ Loading the line drawing model|線画のモデルを読み込み中|正在加载
 Downloading the line drawing model {percent}%|線画のモデルをダウンロード中 {percent}%|正在下载线稿模型 {percent}%|선화 모델 다운로드 중 {percent}%|Descargando el modelo de dibujo de líneas {percent} %
 The line drawing runs on the CPU, which can take a long time.|線画は CPU で処理するため、時間がかかることがあります。|线稿在 CPU 上处理，可能需要较长时间。|선화를 CPU에서 처리하므로 오래 걸릴 수 있습니다.|El dibujo de líneas se procesa en la CPU y puede tardar mucho.
 The downloaded line drawing model is damaged. Try again.|ダウンロードした線画のモデルが壊れています。もう一度試してください。|下载的线稿模型已损坏，请重试。|내려받은 선화 모델이 손상되었습니다. 다시 시도하세요.|El modelo de dibujo de líneas descargado está dañado. Inténtalo de nuevo.
+Saved. The voice was shifted by {semitones} semitones.|保存しました。声の高さを {semitones} 半音変えました。|已保存。声音的音高改变了 {semitones} 个半音。|저장했습니다. 목소리 높이를 {semitones}반음 바꿨습니다.|Guardado. La voz se ha desplazado {semitones} semitonos.
+Pitch shift must be between -12 and 12.|声の高さの変更は -12〜12 にしてください。|音高变化必须在 -12 到 12 之间。|목소리 높이 변경은 -12~12 사이여야 합니다.|El cambio de tono debe estar entre -12 y 12.
+{semitones} semitones|{semitones} 半音|{semitones} 个半音|{semitones}반음|{semitones} semitonos
+Voice pitch|声の高さ|声音音高|목소리 높이|Tono de voz
+Unchanged|変えない|不变|그대로|Sin cambio
+Drag right to raise the voice and left to lower it, by up to 12 semitones, to make it harder to recognize. In the middle (0) the voice is left unchanged.|右に動かすと声が高く、左に動かすと低くなり、誰の声か分かりにくくなります（最大 12 半音）。真ん中（0）では声を変えません。|向右拖动升高声音，向左拖动降低声音，使声音更难被认出（最多 12 个半音）。在中间（0）时不改变声音。|오른쪽으로 끌면 목소리가 높아지고 왼쪽으로 끌면 낮아져 누구 목소리인지 알아보기 어려워집니다(최대 12반음). 가운데(0)에서는 목소리를 바꾸지 않습니다.|Arrastra a la derecha para subir la voz y a la izquierda para bajarla, hasta 12 semitonos, para que sea más difícil de reconocer. En el centro (0) la voz no cambia.
+Choose how far to shift the voice.|声の高さをどれだけ変えるか選んでください。|请选择声音音高的改变幅度。|목소리 높이를 얼마나 바꿀지 고르세요.|Elige cuánto cambiar el tono de la voz.
+Background too|背景も描く|也绘制背景|배경도 그리기|También el fondo
+TEED and Informative Drawings draw only around the people unless this is on; with it on, they draw the whole frame, so the surroundings stay visible. It takes longer. Canny always draws the whole frame.|オフのとき、TEED と Informative Drawings は人物の周りだけを描きます。オンにすると画面全体を描くので、周りの様子も残ります。時間は長くかかります。Canny は常に画面全体を描きます。|关闭时，TEED 和 Informative Drawings 只绘制人物周围；打开后绘制整个画面，周围环境也会保留，但耗时更长。Canny 总是绘制整个画面。|끄면 TEED와 Informative Drawings는 인물 주변만 그립니다. 켜면 화면 전체를 그리므로 주변 모습도 남지만 시간이 더 걸립니다. Canny는 항상 화면 전체를 그립니다.|Si está desactivado, TEED e Informative Drawings solo dibujan alrededor de las personas; activado, dibujan todo el fotograma y el entorno sigue visible, pero tarda más. Canny siempre dibuja todo el fotograma.
 `.trim().split('\n');
 
 const dictionary = new Map(messages.map(line => {

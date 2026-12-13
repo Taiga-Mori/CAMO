@@ -88,7 +88,7 @@ STEPS = [
     [(["label.button:has(#file)"], "open"), (["#localPath", "#openPath"], "path")],
     [(["#rangeStart", "#endHere"], "range"), (["#analysisFps"], "fps"), (["#analyze"], "analyze"), ([".person"], "cards")],
     [([".person select"], "mode"), ([".face-pick"], "face"), (["#allMode"], "all")],
-    [(["#exportFps"], "efps"), (["#audioInclude", "#audioAnonymize"], "audio"),
+    [(["#exportFps"], "efps"), (["#audioInclude", "#pitchShift"], "audio"),
      (["#lineDrawing"], "line"), (["#lineStyle"], "detail"), (["#export"], "export"),
      (["#resultPreview", "#download"], "result")],
 ]
