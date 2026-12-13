@@ -1,6 +1,6 @@
 # Build the CAMO desktop app for macOS (Apple Silicon) and Windows, check it with
 # `--self-test` (imports, torchvision ops, ONNX Runtime, FFmpeg, web files) and keep the zips as artifacts.
-# アプリに関わるファイルを push すると作る（リリースにはまだ組み込んでいない）。手動でも実行できる。
+# リリースのワークフローからも呼ばれ、zip がリリースに添付される。アプリに関わるファイルを push したときも作る。
 name: Desktop apps
 
 on:

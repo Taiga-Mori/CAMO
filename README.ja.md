@@ -52,6 +52,13 @@ FFmpeg は PATH にあればそれを使い、なければ `imageio-ffmpeg` に�
 
 ### デスクトップアプリ
 
+macOS（Apple シリコン）と Windows 用のアプリを [GitHub のリリース](https://github.com/Taiga-Mori/CAMO/releases) に添付しています。zip をダウンロードして展開し、CAMO を開いてください。
+
+**初回起動時の警告について。** アプリは Apple や Microsoft の開発者証明書で署名していないため、ダウンロードしたものを初めて開くと警告が出ます。
+
+- **macOS** では「Apple は CAMO を検証できません」と表示されます。メッセージを閉じてから **システム設定 → プライバシーとセキュリティ** を開き、CAMO についての表示までスクロールして **このまま開く** を押してください。
+- **Windows** では「Windows によって PC が保護されました」と表示されます。**詳細情報 → 実行** を押してください。スマート アプリ コントロールが有効な Windows 11 では、署名のないアプリは実行できません。
+
 `python -m pip install "camoface[desktop]"` で `camo-app` が入ります。ブラウザではなく専用のウィンドウで CAMO を開き、ウィンドウを閉じると CAMO も終了します。
 
 Python と依存ライブラリを含めた単体のアプリを作るには、ソースを取得したフォルダで、動かしたい OS 上で `python -m pip install ".[desktop]" pyinstaller` と `pyinstaller packaging/CAMO.spec` を実行します。macOS では `dist/CAMO.app`、Windows では `dist/CAMO/CAMO.exe` ができます。
@@ -116,7 +123,7 @@ python -m pip install -e .
 python app.py
 ```
 
-`python app.py` はデータを `.work/` に保存し、ブラウザは開きません。`v0.1.0` のようなバージョンのタグを push すると、パッケージを作って PyPI に公開し、GitHub のリリースを作ります（`.github/workflows/release.yml`）。
+`python app.py` はデータを `.work/` に保存し、ブラウザは開きません。`v0.1.0` のようなバージョンのタグを push すると、パッケージを作って PyPI に公開し、デスクトップアプリを GitHub のリリースに添付します（`.github/workflows/release.yml`）。
 
 ## 謝辞
 
