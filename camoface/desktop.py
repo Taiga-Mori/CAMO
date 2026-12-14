@@ -31,6 +31,27 @@ def _wait_until_serving(url, timeout=60):
     return False
 
 
+def _unblock_bundled_dlls():
+    """Remove the "downloaded from the internet" mark from the packaged app's .NET DLLs.
+
+    Windows copies the mark (the Zone.Identifier stream) of a downloaded zip onto every file
+    extracted from it, and .NET Framework then refuses to load those assemblies: pywebview
+    fails with "Failed to resolve Python.Runtime.Loader.Initialize". Only the app's own files
+    are touched; a file that cannot be changed is left as it is.
+    """
+    if sys.platform != "win32" or not getattr(sys, "frozen", False):
+        return
+    bundle = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+    for package in ("pythonnet", "clr_loader", "webview"):
+        for folder, _, names in os.walk(os.path.join(bundle, package)):
+            for name in names:
+                if name.lower().endswith(".dll"):
+                    try:
+                        os.remove(os.path.join(folder, name) + ":Zone.Identifier")
+                    except OSError:
+                        pass  # no mark, or no permission to change the file
+
+
 def self_test(report):
     """Check that a packaged app has everything it needs, without opening a window.
 
@@ -111,6 +132,7 @@ def main():
         from . import app
         app.main([value for value in sys.argv[1:] if value != "--serve"], open_browser=False)
         return
+    _unblock_bundled_dlls()  # before pywebview loads .NET (Windows)
     import webview
 
     from . import app
