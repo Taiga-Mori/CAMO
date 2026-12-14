@@ -60,7 +60,12 @@ camo
 
 ### 桌面应用
 
-适用于 macOS（Apple 芯片）和 Windows 的应用附在每个 [GitHub release](https://github.com/Taiga-Mori/CAMO/releases) 中：下载 zip，解压后打开 CAMO。
+适用于 macOS（Apple 芯片）和 Windows 的应用附在每个 [GitHub release](https://github.com/Taiga-Mori/CAMO/releases) 中。macOS 请下载 `CAMO-macos-arm64.zip`，解压后打开 CAMO。Windows 有两个版本：
+
+- `CAMO-windows-x64-cpu.zip` 使用 CPU 运行，任何电脑都能用。
+- `CAMO-windows-x64-gpu.7z` 通过 CUDA 使用 NVIDIA GPU，只需要支持 CUDA 13 的 NVIDIA 驱动（580 或更高版本）。文件太大时会分卷（`.7z.001`、`.7z.002`……）：把所有分卷下载到同一文件夹，用 [7-Zip](https://www.7-zip.org/) 解压 `.7z.001` 即可合并。
+
+请完整保留解压出的 `CAMO` 文件夹：`CAMO.exe` 需要旁边的 `_internal` 文件夹（里面是 Python 和所有库）。可以把整个文件夹移到任意位置；想从桌面或开始菜单启动时，请创建 `CAMO.exe` 的快捷方式（右键 → 显示更多选项 → 创建快捷方式），不要只移动 exe。
 
 **首次启动时的警告。** 应用没有使用 Apple 或 Microsoft 的开发者证书签名，因此首次打开下载的副本时系统会发出警告：
 

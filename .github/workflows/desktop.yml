@@ -1,5 +1,9 @@
-# Build the CAMO desktop app for macOS (Apple Silicon) and Windows, check it with
-# `--self-test` (imports, torchvision ops, ONNX Runtime, FFmpeg, web files) and keep the zips as artifacts.
+# Build the CAMO desktop app for macOS (Apple Silicon) and Windows (a CPU build and an NVIDIA GPU build),
+# check it with `--self-test` (imports, torchvision ops, ONNX Runtime, FFmpeg, web files) and keep the
+# archives as artifacts.
+# The GPU build uses PyTorch's CUDA wheels, whose CUDA and cuDNN libraries ONNX Runtime also uses, so their
+# CUDA major version must match onnxruntime-gpu's (CUDA 13 for onnxruntime-gpu 1.32). It is larger than
+# GitHub's 2 GiB limit for one release file, so it is packed as 7z and split into parts when needed.
 # リリースのワークフローからも呼ばれ、zip がリリースに添付される。アプリに関わるファイルを push したときも作る。
 name: Desktop apps
 
@@ -24,7 +28,10 @@ jobs:
           - os: macos-latest  # Apple Silicon; GitHub's arm64 macOS runners can be scarce
             name: macos-arm64
           - os: windows-latest
-            name: windows-x64
+            name: windows-x64-cpu
+          - os: windows-latest
+            name: windows-x64-gpu
+            torch_index: https://download.pytorch.org/whl/cu132
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -33,6 +40,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install PyTorch with CUDA (GPU build)
+        if: matrix.torch_index
+        run: python -m pip install torch torchvision --index-url ${{ matrix.torch_index }}
       - name: Install CAMO with the desktop extras and PyInstaller
         run: python -m pip install ".[desktop]" pyinstaller
       - name: Build
@@ -54,10 +64,24 @@ jobs:
           $run = Start-Process -FilePath dist\CAMO\CAMO.exe -ArgumentList '--self-test', 'self-test.json' -Wait -PassThru
           Get-Content self-test.json
           if ($run.ExitCode -ne 0) { exit 1 }
-          7z a -tzip "CAMO-${{ matrix.name }}.zip" .\dist\CAMO
+          $name = "CAMO-${{ matrix.name }}"
+          if ('${{ matrix.torch_index }}') {
+            # The runner has no GPU: check that the CUDA build of PyTorch went in, not the CPU one.
+            $torch = (Get-Content self-test.json | ConvertFrom-Json).checks.torch.detail
+            if ($torch -notmatch 'CUDA \d') { Write-Error "Not a CUDA build of PyTorch: $torch"; exit 1 }
+            7z a -t7z -mx=7 "$name.7z" .\dist\CAMO
+            if ((Get-Item "$name.7z").Length -gt 1900MB) {
+              Remove-Item "$name.7z"
+              7z a -t7z -mx=7 -v1900m "$name.7z" .\dist\CAMO  # CAMO-…-gpu.7z.001, .002, …
+            }
+          } else {
+            7z a -tzip "$name.zip" .\dist\CAMO
+          }
+          Get-ChildItem "$name.*" | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4
         with:
           name: CAMO-${{ matrix.name }}
-          path: CAMO-${{ matrix.name }}.zip
+          path: CAMO-${{ matrix.name }}.*
+          compression-level: 0  # already compressed
           retention-days: 14

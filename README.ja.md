@@ -60,7 +60,12 @@ FFmpeg は PATH にあればそれを使い、なければ `imageio-ffmpeg` に�
 
 ### デスクトップアプリ
 
-macOS（Apple シリコン）と Windows 用のアプリを [GitHub のリリース](https://github.com/Taiga-Mori/CAMO/releases) に添付しています。zip をダウンロードして展開し、CAMO を開いてください。
+macOS（Apple シリコン）と Windows 用のアプリを [GitHub のリリース](https://github.com/Taiga-Mori/CAMO/releases) に添付しています。macOS では `CAMO-macos-arm64.zip` をダウンロードして展開し、CAMO を開いてください。Windows 用は 2 種類あります。
+
+- `CAMO-windows-x64-cpu.zip` は CPU で動き、どの PC でも使えます。
+- `CAMO-windows-x64-gpu.7z` は CUDA で NVIDIA の GPU を使います。必要なのは CUDA 13 に対応した NVIDIA ドライバ（バージョン 580 以降）だけです。1 ファイルに収まらないときは `.7z.001`、`.7z.002`… と分割しています。すべてを同じフォルダにダウンロードし、`.7z.001` を [7-Zip](https://www.7-zip.org/) で展開すると 1 つにまとまります。
+
+展開した `CAMO` フォルダは丸ごと使ってください。`CAMO.exe` は、Python とライブラリが入った隣の `_internal` フォルダがないと起動しません。フォルダごとなら好きな場所に移せます。デスクトップやスタートメニューから起動したいときは、exe だけを移さずに `CAMO.exe` のショートカット（右クリック → その他のオプションを確認 → ショートカットの作成）を置いてください。
 
 **初回起動時の警告について。** アプリは Apple や Microsoft の開発者証明書で署名していないため、ダウンロードしたものを初めて開くと警告が出ます。
 

@@ -74,7 +74,8 @@ def self_test(report):
 
         kept = torchvision.ops.nms(torch.tensor([[0., 0., 10., 10.], [1., 1., 10., 10.]]),
                                    torch.tensor([.9, .8]), .5)
-        return f"torch {torch.__version__}, torchvision {torchvision.__version__}, nms {kept.tolist()}"
+        cuda = f"CUDA {torch.version.cuda}" if torch.version.cuda else "no CUDA"
+        return f"torch {torch.__version__} ({cuda}), torchvision {torchvision.__version__}, nms {kept.tolist()}"
 
     def ultralytics_import():
         import ultralytics

@@ -60,7 +60,12 @@ FFmpeg는 설치되어 있으면 PATH의 것을, 없으면 `imageio-ffmpeg`에 �
 
 ### 데스크톱 앱
 
-macOS(Apple Silicon)와 Windows용 앱을 각 [GitHub 릴리스](https://github.com/Taiga-Mori/CAMO/releases)에 첨부하고 있습니다. zip을 내려받아 풀고 CAMO를 여세요.
+macOS(Apple Silicon)와 Windows용 앱을 각 [GitHub 릴리스](https://github.com/Taiga-Mori/CAMO/releases)에 첨부하고 있습니다. macOS에서는 `CAMO-macos-arm64.zip`을 내려받아 풀고 CAMO를 여세요. Windows용은 두 가지입니다.
+
+- `CAMO-windows-x64-cpu.zip`은 CPU로 동작하며 어떤 PC에서나 쓸 수 있습니다.
+- `CAMO-windows-x64-gpu.7z`는 CUDA로 NVIDIA GPU를 씁니다. CUDA 13을 지원하는 NVIDIA 드라이버(버전 580 이상)만 있으면 됩니다. 파일 하나에 담기지 않을 때는 `.7z.001`, `.7z.002`…로 나뉘어 있습니다. 모든 조각을 같은 폴더에 내려받고 `.7z.001`을 [7-Zip](https://www.7-zip.org/)으로 풀면 하나로 합쳐집니다.
+
+압축을 푼 `CAMO` 폴더는 통째로 쓰세요. `CAMO.exe`는 옆에 있는 `_internal` 폴더(Python과 모든 라이브러리가 들어 있음)가 있어야 실행됩니다. 폴더째라면 어디로든 옮길 수 있습니다. 바탕 화면이나 시작 메뉴에서 실행하려면 exe만 옮기지 말고 `CAMO.exe`의 바로 가기(오른쪽 클릭 → 추가 옵션 표시 → 바로 가기 만들기)를 두세요.
 
 **처음 실행할 때의 경고.** 이 앱은 Apple이나 Microsoft의 개발자 인증서로 서명되어 있지 않으므로, 내려받은 앱을 처음 열 때 시스템이 경고합니다.
 

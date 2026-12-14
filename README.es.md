@@ -60,7 +60,12 @@ Se usa el FFmpeg del PATH si está instalado; si no, la copia incluida en `image
 
 ### Aplicación de escritorio
 
-En cada [versión de GitHub](https://github.com/Taiga-Mori/CAMO/releases) se adjuntan aplicaciones listas para macOS (Apple silicon) y Windows: descarga el zip, descomprímelo y abre CAMO.
+En cada [versión de GitHub](https://github.com/Taiga-Mori/CAMO/releases) se adjuntan aplicaciones listas para macOS (Apple silicon) y Windows. En macOS, descarga `CAMO-macos-arm64.zip`, descomprímelo y abre CAMO. Para Windows hay dos versiones:
+
+- `CAMO-windows-x64-cpu.zip` funciona en cualquier PC, con la CPU.
+- `CAMO-windows-x64-gpu.7z` usa una GPU NVIDIA mediante CUDA. Solo necesita un controlador NVIDIA compatible con CUDA 13 (versión 580 o posterior). Cuando no cabe en un solo archivo se divide en partes (`.7z.001`, `.7z.002`, …): descarga todas las partes en la misma carpeta y extrae `.7z.001` con [7-Zip](https://www.7-zip.org/), que las une.
+
+Conserva entera la carpeta `CAMO` descomprimida: `CAMO.exe` necesita la carpeta `_internal` que está a su lado, con Python y todas las bibliotecas. Puedes mover la carpeta completa a donde quieras; para abrir CAMO desde el escritorio o el menú Inicio, crea un acceso directo a `CAMO.exe` (clic derecho → Mostrar más opciones → Crear acceso directo) en lugar de mover solo el exe.
 
 **Aviso en el primer inicio.** Las aplicaciones no están firmadas con un certificado de desarrollador de Apple o Microsoft, así que el sistema muestra un aviso la primera vez que abres una copia descargada:
 
