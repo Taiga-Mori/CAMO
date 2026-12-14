@@ -58,6 +58,12 @@ Para instalar el código más reciente de GitHub, usa `python -m pip install "gi
 
 Se usa el FFmpeg del PATH si está instalado; si no, la copia incluida en `imageio-ffmpeg`. Los modelos y las caras de referencia se descargan la primera vez que se necesitan. Los modelos, los archivos subidos y sus resultados, las cachés y tus propias imágenes de caras se guardan en una carpeta de datos por usuario (macOS: `~/Library/Application Support/CAMO`, Windows: `%LOCALAPPDATA%\CAMO`, Linux: `~/.local/share/camo`); cámbiala con `--data-dir` o `CAMO_HOME`. Añade más carpetas de caras con `--faces DIR` (se puede repetir) o `CAMO_FACES`, y tus propios pesos de pose con `--model`.
 
+En Google Colab (Python 3.12, GPU NVIDIA), instala en su lugar las dependencias con versiones fijadas para Colab desde una copia del código fuente, reinicia la sesión y abre CAMO con `python app.py`:
+
+```bash
+pip install -r requirements-colab.txt
+```
+
 ### Aplicación de escritorio
 
 En cada [versión de GitHub](https://github.com/Taiga-Mori/CAMO/releases) se adjuntan aplicaciones listas para macOS (Apple silicon) y Windows. En macOS, descarga `CAMO-macos-arm64.zip`, descomprímelo y abre CAMO. Para Windows hay dos versiones:

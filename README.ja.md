@@ -58,6 +58,12 @@ GitHub の最新のコードを入れる場合は `python -m pip install "git+ht
 
 FFmpeg は PATH にあればそれを使い、なければ `imageio-ffmpeg` に同梱のものを使います。モデルと参照顔は初回に使うときにダウンロードされます。モデル、アップロードしたファイルとその結果、キャッシュ、自分で追加した顔画像は、ユーザーごとのデータフォルダ（macOS：`~/Library/Application Support/CAMO`、Windows：`%LOCALAPPDATA%\CAMO`、Linux：`~/.local/share/camo`）に保存されます。場所は `--data-dir` か `CAMO_HOME` で変えられます。顔画像のフォルダは `--faces DIR`（複数指定可）か `CAMO_FACES` で追加でき、自分の姿勢推定の重みは `--model` で使えます。
 
+Google Colab（Python 3.12、NVIDIA GPU）では、代わりにソースを取得したフォルダで Colab 用にバージョンを固定した依存関係を入れ、セッションを再起動してから `python app.py` で CAMO を起動してください。
+
+```bash
+pip install -r requirements-colab.txt
+```
+
 ### デスクトップアプリ
 
 macOS（Apple シリコン）と Windows 用のアプリを [GitHub のリリース](https://github.com/Taiga-Mori/CAMO/releases) に添付しています。macOS では `CAMO-macos-arm64.zip` をダウンロードして展開し、CAMO を開いてください。Windows 用は 2 種類あります。

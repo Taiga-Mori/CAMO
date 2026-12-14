@@ -1,0 +1,21 @@
+# Google Colab (Python 3.12, NVIDIA GPU): pip install -r requirements-colab.txt, then restart the
+# session, and start CAMO from this folder with `python app.py`.
+# PyTorch's CUDA 13.2 build: onnxruntime-gpu 1.32 runs on PyTorch's CUDA 13 and cuDNN libraries, so
+# their CUDA major versions must match. Colab comes with three OpenCV packages that share the cv2
+# module; all three are pinned to one version so that none of them replaces the others.
+--extra-index-url https://download.pytorch.org/whl/cu132
+
+torch==2.14.1+cu132
+torchvision==0.29.1+cu132
+onnxruntime-gpu==1.32.0
+
+ultralytics==8.4.237
+lap==0.5.14
+numpy==2.2.6
+onnx==1.23.2
+opencv-python==4.13.0.92
+opencv-python-headless==4.13.0.92
+opencv-contrib-python==4.13.0.92
+imageio-ffmpeg==0.8.2
+certifi==2026.11.20
+psutil==7.2.2

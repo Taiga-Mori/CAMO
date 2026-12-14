@@ -58,6 +58,12 @@ camo
 
 如果 PATH 中有 FFmpeg 则使用它，否则使用 `imageio-ffmpeg` 自带的版本。模型和参考人脸会在首次使用时下载。模型、上传的文件及其结果、缓存以及你自己添加的人脸图像保存在每个用户的数据文件夹中（macOS：`~/Library/Application Support/CAMO`，Windows：`%LOCALAPPDATA%\CAMO`，Linux：`~/.local/share/camo`），可用 `--data-dir` 或 `CAMO_HOME` 更改。可用 `--faces DIR`（可重复）或 `CAMO_FACES` 添加人脸图像文件夹，用 `--model` 使用自己的姿态估计权重。
 
+在 Google Colab（Python 3.12，NVIDIA GPU）上，请改为在源码目录中安装为 Colab 固定版本的依赖，重启会话后用 `python app.py` 启动 CAMO：
+
+```bash
+pip install -r requirements-colab.txt
+```
+
 ### 桌面应用
 
 适用于 macOS（Apple 芯片）和 Windows 的应用附在每个 [GitHub release](https://github.com/Taiga-Mori/CAMO/releases) 中。macOS 请下载 `CAMO-macos-arm64.zip`，解压后打开 CAMO。Windows 有两个版本：

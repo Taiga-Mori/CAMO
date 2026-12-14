@@ -58,6 +58,12 @@ To install the latest code from GitHub instead, use `python -m pip install "git+
 
 FFmpeg is used from your PATH when installed, otherwise the copy bundled with `imageio-ffmpeg`. Models and the reference faces download on first use. Models, uploaded files, their results, caches and your own face images are kept in a per-user data folder (macOS: `~/Library/Application Support/CAMO`, Windows: `%LOCALAPPDATA%\CAMO`, Linux: `~/.local/share/camo`); change it with `--data-dir` or `CAMO_HOME`. Add more face image folders with `--faces DIR` (repeatable) or `CAMO_FACES`, and your own pose weights with `--model`.
 
+On Google Colab (Python 3.12, NVIDIA GPU), install the Colab-specific pinned requirements from a source checkout instead, restart the session, then start CAMO with `python app.py`:
+
+```bash
+pip install -r requirements-colab.txt
+```
+
 ### Desktop app
 
 Ready-made apps for macOS (Apple Silicon) and Windows are attached to each [GitHub release](https://github.com/Taiga-Mori/CAMO/releases). On macOS, download `CAMO-macos-arm64.zip`, unpack it and open CAMO. Windows has two builds:
